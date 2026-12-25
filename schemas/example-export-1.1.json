@@ -1,0 +1,360 @@
+{
+  "schemaVersion": "1.1",
+  "weekId": "2027-03-06",
+  "startDate": "2027-03-06",
+  "endDate": "2027-03-12",
+  "currency": "MAD",
+  "groceries": {
+    "budget": 480,
+    "estimated": 363.5,
+    "actual": 66.9
+  },
+  "personalSpending": {
+    "allowance": 320,
+    "spent": 0,
+    "remaining": 320
+  },
+  "purchases": [
+    {
+      "productId": "oats",
+      "name": "Rolled oats",
+      "store": "Example store",
+      "date": "2027-03-06",
+      "packageQuantity": 500,
+      "packageUnit": "g",
+      "packages": 1,
+      "pricePerPackage": 27,
+      "total": 27,
+      "estimatedTotal": 26
+    },
+    {
+      "productId": "chicken",
+      "name": "Chicken breast",
+      "store": "Example Market",
+      "date": "2027-03-06",
+      "packageQuantity": 500,
+      "packageUnit": "g",
+      "packages": 1,
+      "pricePerPackage": 39.9,
+      "total": 39.9,
+      "estimatedTotal": 24.5
+    }
+  ],
+  "unpurchased": [
+    {
+      "productId": "banana",
+      "name": "Bananas",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 15.5,
+      "estimatedTotal": 15.5,
+      "skipped": false
+    },
+    {
+      "productId": "rice",
+      "name": "Basmati rice",
+      "category": "Pantry",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 32,
+      "estimatedTotal": 32,
+      "skipped": false
+    },
+    {
+      "productId": "avocado",
+      "name": "Avocado",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 2,
+      "estimatedPricePerPackage": 9,
+      "estimatedTotal": 18,
+      "skipped": false
+    },
+    {
+      "productId": "tomato",
+      "name": "Tomatoes",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 12,
+      "estimatedTotal": 12,
+      "skipped": false
+    },
+    {
+      "productId": "cucumber",
+      "name": "Cucumber",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 2,
+      "estimatedPricePerPackage": 4,
+      "estimatedTotal": 8,
+      "skipped": false
+    },
+    {
+      "productId": "feta",
+      "name": "Feta cheese",
+      "category": "Dairy and alternatives",
+      "packageQuantity": 200,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 38.5,
+      "estimatedTotal": 38.5,
+      "skipped": false
+    },
+    {
+      "productId": "honey",
+      "name": "Honey",
+      "category": "Pantry",
+      "packageQuantity": 250,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 49,
+      "estimatedTotal": 49,
+      "skipped": false
+    },
+    {
+      "productId": "lemon",
+      "name": "Lemons",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 500,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 9,
+      "estimatedTotal": 9,
+      "skipped": false
+    },
+    {
+      "productId": "oil",
+      "name": "Olive oil",
+      "category": "Pantry",
+      "packageQuantity": 500,
+      "packageUnit": "ml",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 68,
+      "estimatedTotal": 68,
+      "skipped": false
+    },
+    {
+      "productId": "bread",
+      "name": "Wholegrain bread",
+      "category": "Bakery",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 14,
+      "estimatedTotal": 14,
+      "skipped": false
+    }
+  ],
+  "pantry": [
+    {
+      "productId": "oats",
+      "name": "Rolled oats",
+      "quantity": 500,
+      "unit": "g",
+      "location": "Pantry",
+      "expiry": null,
+      "purchased": "2027-03-06"
+    },
+    {
+      "productId": "chicken",
+      "name": "Chicken breast",
+      "quantity": 500,
+      "unit": "g",
+      "location": "Pantry",
+      "expiry": null,
+      "purchased": "2027-03-06"
+    }
+  ],
+  "meals": [
+    {
+      "date": "2027-03-06",
+      "mealType": "breakfast",
+      "recipeId": "oat-bowl",
+      "servings": 1,
+      "status": "planned",
+      "originalRecipeId": "oat-bowl",
+      "notes": ""
+    },
+    {
+      "date": "2027-03-06",
+      "mealType": "lunch",
+      "recipeId": "rice-bowl",
+      "servings": 1,
+      "status": "planned",
+      "originalRecipeId": "rice-bowl",
+      "notes": ""
+    },
+    {
+      "date": "2027-03-06",
+      "mealType": "dinner",
+      "recipeId": "salad",
+      "servings": 1,
+      "status": "planned",
+      "originalRecipeId": "salad",
+      "notes": ""
+    },
+    {
+      "date": "2027-03-08",
+      "mealType": "lunch",
+      "recipeId": "rice-bowl",
+      "servings": 1,
+      "status": "planned",
+      "originalRecipeId": "rice-bowl",
+      "notes": ""
+    }
+  ],
+  "recipes": [],
+  "financialSummary": [
+    {
+      "startDate": "2027-02-25",
+      "endDate": "2027-03-24",
+      "opening": 9600,
+      "expenses": 4336.4,
+      "savingsImpact": 0,
+      "remaining": 5263.6,
+      "categories": [
+        {
+          "name": "Rent",
+          "budget": 2800,
+          "spent": 2800
+        },
+        {
+          "name": "Utilities",
+          "budget": 550,
+          "spent": 0
+        },
+        {
+          "name": "Car loan",
+          "budget": 0,
+          "spent": 0
+        },
+        {
+          "name": "Personal loan",
+          "budget": 0,
+          "spent": 0
+        },
+        {
+          "name": "Internet and phone",
+          "budget": 270,
+          "spent": 0
+        },
+        {
+          "name": "Gym",
+          "budget": 300,
+          "spent": 0
+        },
+        {
+          "name": "Fuel",
+          "budget": 850,
+          "spent": 210
+        },
+        {
+          "name": "Groceries",
+          "budget": 1950,
+          "spent": 851.4
+        },
+        {
+          "name": "Personal spending",
+          "budget": 1250,
+          "spent": 475
+        },
+        {
+          "name": "Emergency buffer",
+          "budget": 1000,
+          "spent": 0
+        },
+        {
+          "name": "Other",
+          "budget": 0,
+          "spent": 0
+        }
+      ]
+    }
+  ],
+  "preparation": [
+    {
+      "id": "portion",
+      "title": "Label chicken portions",
+      "scheduledDate": "2027-03-06",
+      "status": "completed",
+      "completedAt": "2027-03-06T12:00:00Z"
+    },
+    {
+      "id": "thaw",
+      "title": "Check Monday’s chicken portion",
+      "scheduledDate": "2027-03-07",
+      "status": "pending",
+      "completedAt": null
+    }
+  ],
+  "storage": [
+    {
+      "productId": "chicken",
+      "location": "mixed",
+      "portions": [
+        {
+          "id": "lunch-one",
+          "quantity": 150,
+          "unit": "g",
+          "location": "refrigerator",
+          "mealRef": {
+            "date": "2027-03-06",
+            "mealType": "lunch",
+            "recipeId": "rice-bowl"
+          }
+        },
+        {
+          "id": "lunch-two",
+          "quantity": 0.15,
+          "unit": "kg",
+          "location": "freezer",
+          "mealRef": {
+            "date": "2027-03-08",
+            "mealType": "lunch",
+            "recipeId": "rice-bowl"
+          }
+        }
+      ]
+    }
+  ],
+  "actualPurchases": [
+    {
+      "productId": "oats",
+      "plannedProductId": "oats",
+      "quantity": 500,
+      "unit": "g",
+      "effectivePackagePrice": 27,
+      "normalizedPrice": 54,
+      "per": "kg",
+      "total": 27,
+      "discount": 0,
+      "receiptBased": false
+    },
+    {
+      "productId": "chicken",
+      "plannedProductId": "chicken",
+      "quantity": 500,
+      "unit": "g",
+      "effectivePackagePrice": 39.9,
+      "normalizedPrice": 79.8,
+      "per": "kg",
+      "total": 39.9,
+      "discount": 0,
+      "receiptBased": true
+    }
+  ],
+  "receiptTotals": {
+    "total": 39.9,
+    "groceries": 39.9,
+    "other": 0,
+    "fees": 0,
+    "discounts": 0
+  }
+}

@@ -1,4 +1,6 @@
-﻿import { decimal, feedback } from "./contract";
+﻿import { preparationFor, taskState } from "./prep";
+import { reconcile } from "./receipts";
+import { decimal, feedback, feedback11, sum } from "./contract";
 import { find, summary, weekly, type DB } from "./model";
 import { shift } from "./dates";
 export function lines(d: DB) {
@@ -154,4 +156,58 @@ export function purchaseCSV(d: DB) {
       p.baseUnit,
     ]),
   ]);
+}
+
+export function report11(d: DB, week: string) {
+  const base = report(d, week),
+    prep = preparationFor(d, week);
+  const receipts = d.receipts.filter((r) => r.week === week && r.confirmed);
+  const total = sum(receipts.map((r) => r.content.total!)),
+    groceries = sum(receipts.map((r) => reconcile(r.content).groceries));
+  return feedback11.parse({
+    ...base,
+    schemaVersion: "1.1",
+    preparation: prep?.tasks.map((t) => {
+      const completedAt = taskState(d, week, t).completed;
+      return {
+        id: t.id,
+        title: t.title,
+        scheduledDate: t.scheduledDate,
+        status: completedAt ? "completed" : "pending",
+        completedAt,
+      };
+    }),
+    storage: prep?.storageGuidance,
+    actualPurchases: lines(d)
+      .filter((l) => l.week === week)
+      .map((l) => {
+        const s = find(d.shopping, l.shopping);
+        const matched = receipts
+          .find((r) => r.trip === l.trip)
+          ?.content.lines.find((line) => line.shoppingId === l.shopping);
+        return {
+          productId: l.productId,
+          plannedProductId: s.unplanned ? null : s.productId,
+          quantity: Number((l.packageQuantity * l.packages).toFixed(9)),
+          unit: l.packageUnit,
+          effectivePackagePrice: decimal(l.price),
+          normalizedPrice: decimal(l.normalized),
+          per: l.baseUnit,
+          total: decimal(l.total),
+          discount: decimal(matched?.discount ?? 0),
+          receiptBased: !!matched,
+        };
+      }),
+    receiptTotals: {
+      total: decimal(total),
+      groceries: decimal(groceries),
+      other: decimal(total - groceries),
+      fees: decimal(sum(receipts.map((r) => r.content.fees))),
+      discounts: decimal(
+        sum(
+          receipts.flatMap((r) => [r.content.discount, ...r.content.lines.map((l) => l.discount)]),
+        ),
+      ),
+    },
+  });
 }

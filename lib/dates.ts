@@ -1,6 +1,6 @@
-export function today() {
+export function today(timeZone = "Africa/Casablanca") {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Casablanca",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

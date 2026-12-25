@@ -108,17 +108,116 @@ const header = {
   endDate: date,
   currency: z.literal("MAD"),
 };
+export function scale(u: string): [number, string] {
+  if (u === "g") return [0.001, "kg"];
+  if (u === "ml") return [0.001, "L"];
+  if (u === "cl") return [0.01, "L"];
+  if (u === "l") return [1, "L"];
+  if (["pcs", "pieces", "piece", "each", "dozen"].includes(u))
+    return [u === "dozen" ? 12 : 1, "unit"];
+  return [1, u];
+}
+
+const priority = z.enum(["high", "normal"]);
+const location = z.enum(["refrigerator", "freezer", "pantry", "room-temperature", "mixed"]);
+const mealRef = meal.pick({ date: true, mealType: true, recipeId: true });
+const instructions = recipe.shape.instructions;
+const portion = z.strictObject({ id, quantity: qty, unit, location, mealRef });
+const guide = z.strictObject({
+  productId: id,
+  priority,
+  location,
+  instructions,
+  portions: z.array(portion).optional(),
+});
+const task = z.strictObject({
+  id,
+  title: label,
+  phase: z.enum(["store", "prep", "thaw", "check"]),
+  scheduledDate: date,
+  timeOfDay: z.enum(["after-shopping", "morning", "evening", "before-meal"]),
+  priority,
+  estimatedMinutes: z.int().min(0).max(1440),
+  productIds: z.array(id),
+  mealRefs: z.array(mealRef),
+  instructions,
+});
+export const preparation = z.strictObject({
+  shoppingDate: date,
+  summary: z.string().trim().min(1).max(5000),
+  storageGuidance: z.array(guide).max(500),
+  tasks: z.array(task).max(500),
+  sourceUrls: z.array(url),
+});
+export type Preparation = z.infer<typeof preparation>;
+export type Task = z.infer<typeof task>;
+export const plan10 = z.strictObject({
+  ...header,
+  store: label,
+  priceCheckedDate: date.optional(),
+  budget: z.strictObject({ groceries: money, personalSpending: money }),
+  meals: z.array(meal).max(200),
+  recipes: z.array(recipe).max(200),
+  shoppingList: z.array(item).max(500),
+});
+export const plan11 = plan10.extend({
+  schemaVersion: z.literal("1.1"),
+  postShoppingPlan: preparation,
+});
 export const plan = z
-  .strictObject({
-    ...header,
-    store: label,
-    priceCheckedDate: date.optional(),
-    budget: z.strictObject({ groceries: money, personalSpending: money }),
-    meals: z.array(meal).max(200),
-    recipes: z.array(recipe).max(200),
-    shoppingList: z.array(item).max(500),
+  .discriminatedUnion("schemaVersion", [plan10, plan11], {
+    error: "Unsupported schema version. Use 1.0 or 1.1",
   })
   .superRefine((p, c) => {
+    if (p.schemaVersion === "1.1") {
+      const prep = p.postShoppingPlan;
+      const error = (message: string, ...path: (string | number)[]) =>
+        c.addIssue({ code: "custom", message, path: ["postShoppingPlan", ...path] });
+      const from = prep.shoppingDate;
+      if (from > p.endDate || Date.parse(p.startDate) - Date.parse(from) > 86400000)
+        error("Shop during the plan or the day before", "shoppingDate");
+      const products = new Map(p.shoppingList.map((s) => [s.productId, s]));
+      const validMeal = (ref: z.infer<typeof mealRef>) =>
+        p.meals.some(
+          (m) => m.date === ref.date && m.mealType === ref.mealType && m.recipeId === ref.recipeId,
+        );
+      const ids = new Set<string>(),
+        guides = new Set<string>(),
+        portions = new Set<string>();
+      prep.storageGuidance.forEach((g, i) => {
+        const product = products.get(g.productId);
+        if (!product || guides.has(g.productId)) {
+          error("Missing or duplicate shopping product", "storageGuidance", i, "productId");
+          return;
+        }
+        guides.add(g.productId);
+        const [factor, base] = scale(product.packageUnit);
+        let allocated = 0;
+        g.portions?.forEach((v, j) => {
+          const issue = (s: string) => error(s, "storageGuidance", i, "portions", j);
+          if (portions.has(v.id)) issue("Duplicate portion ID");
+          portions.add(v.id);
+          if (!validMeal(v.mealRef) || v.mealRef.date < from) issue("Unknown planned meal");
+          const [amount, u] = scale(v.unit);
+          if (base !== u) issue("Incompatible portion unit");
+          allocated += v.quantity * amount;
+        });
+        const available = product.packageQuantity * product.packagesRequired * factor;
+        if (allocated > available + Number.EPSILON * available * 500)
+          error("Portions exceed planned purchase", "storageGuidance", i, "portions");
+      });
+      prep.tasks.forEach((t, i) => {
+        if (ids.has(t.id)) error("Duplicate task ID", "tasks", i, "id");
+        ids.add(t.id);
+        if (t.scheduledDate < from || t.scheduledDate > p.endDate)
+          error("Task outside shopping and plan dates", "tasks", i, "scheduledDate");
+        if (t.productIds.some((id) => !products.has(id)))
+          error("Unknown shopping product", "tasks", i, "productIds");
+        if (t.mealRefs.some((ref) => !validMeal(ref) || ref.date < t.scheduledDate))
+          error("Unknown meal or task after meal", "tasks", i, "mealRefs");
+      });
+    }
+
     const fail = (message: string, path: (string | number)[]) =>
       c.addIssue({ code: "custom", message, path });
     if (p.endDate < p.startDate || Date.parse(p.endDate) - Date.parse(p.startDate) > 30 * 86400000)
@@ -209,4 +308,47 @@ export const feedback = z.strictObject({
       categories: z.array(z.object({ name: label, budget: money, spent: totalMoney })),
     }),
   ),
+});
+
+export const feedback11 = feedback.extend({
+  schemaVersion: z.literal("1.1"),
+  preparation: z
+    .array(
+      z.object({
+        id,
+        title: label,
+        scheduledDate: date,
+        status: z.enum(["completed", "pending"]),
+        completedAt: z.iso.datetime({ offset: true }).nullable(),
+      }),
+    )
+    .optional(),
+  storage: z
+    .array(z.object({ productId: id, location, portions: z.array(portion).optional() }))
+    .optional(),
+  actualPurchases: z
+    .array(
+      z.object({
+        productId: id,
+        plannedProductId: id.nullable(),
+        quantity: z.number().positive(),
+        unit,
+        effectivePackagePrice: money,
+        normalizedPrice: totalMoney,
+        per: label,
+        total: money,
+        discount: money,
+        receiptBased: z.boolean(),
+      }),
+    )
+    .optional(),
+  receiptTotals: z
+    .object({
+      total: totalMoney,
+      groceries: totalMoney,
+      other: totalMoney,
+      fees: totalMoney,
+      discounts: totalMoney,
+    })
+    .optional(),
 });

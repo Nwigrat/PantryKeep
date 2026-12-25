@@ -1,0 +1,884 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.1"
+    },
+    "weekId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180,
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "startDate": {
+      "type": "string",
+      "minLength": 10,
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "endDate": {
+      "type": "string",
+      "minLength": 10,
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "currency": {
+      "type": "string",
+      "const": "MAD"
+    },
+    "groceries": {
+      "type": "object",
+      "properties": {
+        "budget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999.99,
+          "multipleOf": 0.01
+        },
+        "estimated": {
+          "type": "number",
+          "minimum": 0
+        },
+        "actual": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "budget",
+        "estimated",
+        "actual"
+      ]
+    },
+    "personalSpending": {
+      "type": "object",
+      "properties": {
+        "allowance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spent": {
+          "type": "number",
+          "minimum": 0
+        },
+        "remaining": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "allowance",
+        "spent",
+        "remaining"
+      ]
+    },
+    "purchases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "store": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "date": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "packageQuantity": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1000000
+          },
+          "packageUnit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "ml",
+              "l",
+              "L",
+              "cl",
+              "piece",
+              "pieces",
+              "unit",
+              "pcs",
+              "each",
+              "pack",
+              "can",
+              "bunch",
+              "tbsp",
+              "tsp",
+              "cup",
+              "slice",
+              "bottle",
+              "box",
+              "jar",
+              "dozen"
+            ]
+          },
+          "packages": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "pricePerPackage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "estimatedTotal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "store",
+          "date",
+          "packageQuantity",
+          "packageUnit",
+          "packages",
+          "pricePerPackage",
+          "total",
+          "estimatedTotal"
+        ]
+      }
+    },
+    "unpurchased": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "barcode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "requiredQuantity": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1000000
+          },
+          "packageQuantity": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1000000
+          },
+          "packageUnit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "ml",
+              "l",
+              "L",
+              "cl",
+              "piece",
+              "pieces",
+              "unit",
+              "pcs",
+              "each",
+              "pack",
+              "can",
+              "bunch",
+              "tbsp",
+              "tsp",
+              "cup",
+              "slice",
+              "bottle",
+              "box",
+              "jar",
+              "dozen"
+            ]
+          },
+          "packagesRequired": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "estimatedPricePerPackage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999.99,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedTotal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999.99,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceSourceUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "skipped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "packageQuantity",
+          "packageUnit",
+          "packagesRequired",
+          "estimatedPricePerPackage",
+          "estimatedTotal",
+          "skipped"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pantry": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "ml",
+              "l",
+              "L",
+              "cl",
+              "piece",
+              "pieces",
+              "unit",
+              "pcs",
+              "each",
+              "pack",
+              "can",
+              "bunch",
+              "tbsp",
+              "tsp",
+              "cup",
+              "slice",
+              "bottle",
+              "box",
+              "jar",
+              "dozen"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 10,
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchased": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "quantity",
+          "unit",
+          "location",
+          "expiry",
+          "purchased"
+        ]
+      }
+    },
+    "meals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "mealType": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "recipeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "servings": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "entryId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "completed",
+              "skipped",
+              "replaced"
+            ]
+          },
+          "originalRecipeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "mealType",
+          "recipeId",
+          "servings",
+          "status",
+          "originalRecipeId",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recipes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipeId",
+          "rating",
+          "notes"
+        ]
+      }
+    },
+    "financialSummary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "endDate": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "opening": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "expenses": {
+            "type": "number",
+            "minimum": 0
+          },
+          "savingsImpact": {
+            "type": "number"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "budget": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 999999999.99,
+                  "multipleOf": 0.01
+                },
+                "spent": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "name",
+                "budget",
+                "spent"
+              ]
+            }
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate",
+          "opening",
+          "expenses",
+          "savingsImpact",
+          "remaining",
+          "categories"
+        ]
+      }
+    },
+    "preparation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "scheduledDate": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "pending"
+            ]
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "scheduledDate",
+          "status",
+          "completedAt"
+        ]
+      }
+    },
+    "storage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "refrigerator",
+              "freezer",
+              "pantry",
+              "room-temperature",
+              "mixed"
+            ]
+          },
+          "portions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "quantity": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 1000000
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "g",
+                    "kg",
+                    "ml",
+                    "l",
+                    "L",
+                    "cl",
+                    "piece",
+                    "pieces",
+                    "unit",
+                    "pcs",
+                    "each",
+                    "pack",
+                    "can",
+                    "bunch",
+                    "tbsp",
+                    "tsp",
+                    "cup",
+                    "slice",
+                    "bottle",
+                    "box",
+                    "jar",
+                    "dozen"
+                  ]
+                },
+                "location": {
+                  "type": "string",
+                  "enum": [
+                    "refrigerator",
+                    "freezer",
+                    "pantry",
+                    "room-temperature",
+                    "mixed"
+                  ]
+                },
+                "mealRef": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "minLength": 10,
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "mealType": {
+                      "type": "string",
+                      "enum": [
+                        "breakfast",
+                        "lunch",
+                        "dinner",
+                        "snack"
+                      ]
+                    },
+                    "recipeId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 180,
+                      "pattern": "^[a-zA-Z0-9_-]+$"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "mealType",
+                    "recipeId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "unit",
+                "location",
+                "mealRef"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "productId",
+          "location"
+        ]
+      }
+    },
+    "actualPurchases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "plannedProductId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "ml",
+              "l",
+              "L",
+              "cl",
+              "piece",
+              "pieces",
+              "unit",
+              "pcs",
+              "each",
+              "pack",
+              "can",
+              "bunch",
+              "tbsp",
+              "tsp",
+              "cup",
+              "slice",
+              "bottle",
+              "box",
+              "jar",
+              "dozen"
+            ]
+          },
+          "effectivePackagePrice": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "normalizedPrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "per": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "discount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "receiptBased": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productId",
+          "plannedProductId",
+          "quantity",
+          "unit",
+          "effectivePackagePrice",
+          "normalizedPrice",
+          "per",
+          "total",
+          "discount",
+          "receiptBased"
+        ]
+      }
+    },
+    "receiptTotals": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "number",
+          "minimum": 0
+        },
+        "groceries": {
+          "type": "number",
+          "minimum": 0
+        },
+        "other": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fees": {
+          "type": "number",
+          "minimum": 0
+        },
+        "discounts": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "groceries",
+        "other",
+        "fees",
+        "discounts"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "weekId",
+    "startDate",
+    "endDate",
+    "currency",
+    "groceries",
+    "personalSpending",
+    "purchases",
+    "unpurchased",
+    "pantry",
+    "meals",
+    "recipes",
+    "financialSummary"
+  ],
+  "additionalProperties": false
+}

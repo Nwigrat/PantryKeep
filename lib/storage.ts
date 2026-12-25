@@ -16,5 +16,8 @@ export function clean(data: DB) {
   // Optional recipe fields come back as SQL NULL. Restore the import representation.
   for (const r of [...data.recipes, ...data.ingredients])
     for (const [key, v] of Object.entries(r)) if (v === null) Reflect.deleteProperty(r, key);
+  data.receipts ??= [];
+  data.prep_events ??= [];
+  for (const p of data.profiles) p.timezone ??= "Africa/Casablanca";
   return data;
 }

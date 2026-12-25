@@ -1,3 +1,4 @@
+import { Reminders } from "./prep";
 import { useState } from "react";
 import {
   Wallet,
@@ -254,6 +255,7 @@ export function Home() {
           </div>
         </section>
       </div>
+      <Reminders />{" "}
       <div className="split">
         <Card>
           <Title

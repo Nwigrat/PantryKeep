@@ -22,6 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { Button, Context, Field, Card, Title, type Page, type Modal } from "@/components/shared";
+import { AfterDialog } from "@/components/prep";
+import { preparationFor } from "@/lib/prep";
 import { Home } from "@/components/home";
 import { Budget, FinanceDialog, Savings } from "@/components/finance";
 import { Meals, Recipes, FoodDialog } from "@/components/food";
@@ -102,14 +104,20 @@ export default function PageRoot() {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => note(""), 5500);
   }, []);
+  const zone = d.profiles[0]?.timezone;
+  useEffect(() => {
+    const tick = () => setDay(today(zone));
+    const timer = setInterval(tick, 30000);
+    queueMicrotask(tick);
+    return () => clearInterval(timer);
+  }, [zone]);
   useEffect(() => {
     const mode = matchMedia("(prefers-color-scheme: dark)");
     const refresh = () => {
-      setDay(today());
       dark(mode.matches);
     };
     refresh();
-    const interval = setInterval(refresh, 60000);
+
     mode.addEventListener("change", refresh);
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
     const sub = auth?.onAuthStateChange((_, s) => {
@@ -135,7 +143,7 @@ export default function PageRoot() {
     });
     return () => {
       sub?.data.subscription.unsubscribe();
-      clearInterval(interval);
+
       mode.removeEventListener("change", refresh);
     };
   }, []);
@@ -164,7 +172,14 @@ export default function PageRoot() {
         version.current = r.version;
       } else throw Error("Sign in to continue");
       if (message) notify(message);
-      if (!stay) dialog(null);
+      const week =
+        command.type === "checkout"
+          ? command.week
+          : command.type === "confirmReceipt"
+            ? command.receipt.week
+            : null;
+      if (week && preparationFor(d, week)) open("after", week, undefined, "success");
+      else if (!stay) dialog(null);
       return true;
     } catch (e) {
       notify((e as Error).message);
@@ -377,7 +392,9 @@ export default function PageRoot() {
       </main>
       <nav className="bottom">{pages.slice(0, 5).map(nav)}</nav>
       {modal &&
-        (modal.kind === "removeImport" ? (
+        (modal.kind === "after" ? (
+          <AfterDialog week={modal.id!} success={modal.extra === "success"} />
+        ) : modal.kind === "removeImport" ? (
           <RemoveImportDialog id={modal.id!} />
         ) : modal.kind === "week" ? (
           <WeekDialog key={modal.id} modal={modal} />

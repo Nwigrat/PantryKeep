@@ -1,3 +1,5 @@
+import { Guide, Routine } from "./prep";
+import { ReceiptScanner } from "./scanner";
 import { useState } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import {
@@ -163,6 +165,8 @@ export function Shopping() {
           {mode ? "Exit shopping mode" : "Shopping mode"}
         </Button>
       </div>
+      <ReceiptScanner key={w.id} week={w} />
+      <Routine week={w.id} />
       <Card cls="shopping-summary">
         <Title
           action={
@@ -205,85 +209,95 @@ export function Shopping() {
                 done = i.state === "purchased",
                 checked = i.state === "checked";
               return (
-                <div className={"row line item " + i.state} key={i.id}>
-                  <button
-                    role="checkbox"
-                    aria-label={"Select " + p.name}
-                    aria-checked={done || checked}
-                    className="tick"
-                    disabled={done || busy}
-                    onClick={() =>
-                      checked
-                        ? save(
-                            {
-                              type: "cart",
-                              id: i.id,
-                              price: i.price,
-                              packages: i.packages,
-                              state: "open",
-                              substitute: i.substitute ? p : null,
-                            },
-                            "",
-                          )
-                        : open("cart", i.id)
-                    }
-                  >
-                    {(checked || done) && <Tick />}
-                  </button>
-                  <button
-                    className="row grow text-left"
-                    disabled={done}
-                    onClick={() => open("cart", i.id)}
-                  >
-                    <span className="grow">
-                      <strong>
-                        {p.name} {p.brand}
-                      </strong>
-                      {i.substitute && (
-                        <small>Instead of {find(d.products, i.productId).name}</small>
-                      )}
-                      <small>
-                        {est
-                          ? "Need " +
-                            portion(
-                              est.requiredQuantity ?? est.packagesRequired * est.packageQuantity,
-                            ) +
-                            " " +
-                            est.packageUnit +
-                            " • " +
-                            est.packagesRequired +
-                            " × " +
-                            est.packageQuantity +
-                            " " +
-                            est.packageUnit
-                          : "Unplanned • " + p.packageQuantity + " " + p.packageUnit}
-                      </small>
-                      {est && (
+                <div className="line" key={i.id}>
+                  <div className={"row item " + i.state}>
+                    <button
+                      role="checkbox"
+                      aria-label={"Select " + p.name}
+                      aria-checked={done || checked}
+                      className="tick"
+                      disabled={done || busy}
+                      onClick={() =>
+                        checked
+                          ? save(
+                              {
+                                type: "cart",
+                                id: i.id,
+                                price: i.price,
+                                packages: i.packages,
+                                state: "open",
+                                substitute: i.substitute ? p : null,
+                              },
+                              "",
+                            )
+                          : open("cart", i.id)
+                      }
+                    >
+                      {(checked || done) && <Tick />}
+                    </button>
+                    <button
+                      className="row grow text-left"
+                      disabled={done}
+                      onClick={() => open("cart", i.id)}
+                    >
+                      <span className="grow">
+                        <strong>
+                          {p.name} {p.brand}
+                        </strong>
+                        {i.substitute && (
+                          <small>Instead of {find(d.products, i.productId).name}</small>
+                        )}
                         <small>
-                          Est. {money(cents(est.estimatedPricePerPackage))} each •{" "}
-                          {money(cents(est.estimatedTotal))}
+                          {est
+                            ? "Need " +
+                              portion(
+                                est.requiredQuantity ?? est.packagesRequired * est.packageQuantity,
+                              ) +
+                              " " +
+                              est.packageUnit +
+                              " • " +
+                              est.packagesRequired +
+                              " × " +
+                              est.packageQuantity +
+                              " " +
+                              est.packageUnit
+                            : "Unplanned • " + p.packageQuantity + " " + p.packageUnit}
                         </small>
-                      )}
-                      {i.price !== null && (
+                        {est && (
+                          <small>
+                            Est. {money(cents(est.estimatedPricePerPackage))} each •{" "}
+                            {money(cents(est.estimatedTotal))}
+                          </small>
+                        )}
+                        {i.price !== null && (
+                          <small>
+                            Actual {i.packages} × {money(i.price)} •{" "}
+                            {portion(i.packages * p.packageQuantity)} {p.packageUnit}
+                          </small>
+                        )}
+                      </span>
+                      <span className="text-right">
+                        <b>
+                          {i.price !== null
+                            ? money(
+                                d.purchases.find((x) => x.shopping === i.id)?.total ??
+                                  i.price * i.packages,
+                              )
+                            : "Add price"}
+                        </b>
                         <small>
-                          Actual {i.packages} × {money(i.price)} •{" "}
-                          {portion(i.packages * p.packageQuantity)} {p.packageUnit}
+                          {done
+                            ? "Purchased"
+                            : checked
+                              ? "In cart"
+                              : i.state === "skipped"
+                                ? "Skipped"
+                                : ""}
                         </small>
-                      )}
-                    </span>
-                    <span className="text-right">
-                      <b>{i.price !== null ? money(i.price * i.packages) : "Add price"}</b>
-                      <small>
-                        {done
-                          ? "Purchased"
-                          : checked
-                            ? "In cart"
-                            : i.state === "skipped"
-                              ? "Skipped"
-                              : ""}
-                      </small>
-                    </span>
-                  </button>
+                      </span>
+                    </button>
+                  </div>
+                  {!i.substitute && <Guide week={w.id} productId={i.productId} />}
                 </div>
               );
             })}
@@ -533,6 +547,55 @@ function Stock({ lot }: { lot?: Entity<"inventory"> }) {
     [chosen, choose] = useState(lot?.productId ?? "new");
   return (
     <Sheet title={lot ? find(d.products, lot.productId).name : "Add stock"}>
+      {lot && (
+        <Guide
+          week={
+            d.trips.find(
+              (t) =>
+                t.id ===
+                d.purchases.find(
+                  (p) =>
+                    p.id === d.movements.find((m) => m.stock === lot.id && m.purchase)?.purchase,
+                )?.trip,
+            )?.week ?? d.weeks.find((w) => w.start <= lot.purchased && w.end >= lot.purchased)?.id
+          }
+          productId={lot.productId}
+        />
+      )}
+      {lot && lot.quantity > 0 && (
+        <details className="mb-4">
+          <summary>Move or split stock</summary>
+          <Form
+            submit="Move quantity"
+            send={(f) =>
+              save(
+                {
+                  type: "moveStock",
+                  id: lot.id,
+                  quantity: +val(f, "move"),
+                  location: val(f, "destination"),
+                },
+                "Stock moved",
+              )
+            }
+          >
+            <p>
+              {portion(lot.quantity)} {lot.unit} available in {lot.location}. Only the quantity you
+              move will change location.
+            </p>
+            <Field
+              title={"Move (" + lot.unit + ")"}
+              type="number"
+              name="move"
+              min="0.000001"
+              max={lot.quantity}
+              step="any"
+              defaultValue={lot.quantity}
+            />
+            <Field title="Destination" name="destination" placeholder="Freezer" />
+          </Form>
+        </details>
+      )}
       <Form
         send={(f) => {
           const product = chosen === "new" ? readProduct(f) : find(d.products, chosen);
@@ -659,6 +722,15 @@ function Details({ p }: { p: Product }) {
                   {x.date} • {x.packages} × {x.packageQuantity} {x.packageUnit} at {money(x.price)}{" "}
                   • {money(x.normalized)}/{x.baseUnit}
                 </small>
+                {d.receipts
+                  .find((r) => r.trip === x.trip)
+                  ?.content.lines.filter((l) => l.shoppingId === x.shopping)
+                  .map((l) => (
+                    <small key={l.id}>
+                      Receipt · {l.description} · Before discounts {money(l.amount)} · Net
+                      adjustment {money(x.total - l.amount)}
+                    </small>
+                  ))}
                 {x.estimate !== null && (
                   <small>
                     Est. {money(x.estimate)} • Δ {money(x.total - x.estimate)}

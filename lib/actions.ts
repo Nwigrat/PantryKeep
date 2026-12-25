@@ -15,6 +15,9 @@ import {
 } from "./model";
 import { between, today } from "./dates";
 import { cents, type Plan } from "./contract";
+import { draft, confirmReceipt, type Actual } from "./receipts";
+import { setTask } from "./prep";
+import { sum } from "./contract";
 const uid = () => crypto.randomUUID();
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw Error(message);
@@ -88,6 +91,8 @@ export function importRemoval(d: DB, id: string) {
   );
   const p = entry.content;
   const keepWeek =
+    d.receipts.some((r) => r.week === week.id) ||
+    d.prep_events.some((e) => e.week === week.id) ||
     meals.length !== mealIds.size ||
     items.length !== itemIds.size ||
     d.trips.some((t) => t.week === week.id) ||
@@ -131,7 +136,7 @@ function loadPlan(d: DB, p: Plan, filename: string) {
       name: s.name,
       category: s.category,
       barcode: s.barcode ?? old?.barcode ?? "",
-      aliases: s.aliases ?? old?.aliases ?? [],
+      aliases: Array.from(new Set([...(old?.aliases ?? []), ...(s.aliases ?? [])])),
       brand: s.brand ?? old?.brand ?? "",
       packageQuantity: s.packageQuantity,
       packageUnit: s.packageUnit,
@@ -235,9 +240,12 @@ export function deductions(d: DB, recipeId: string, servings: number) {
   }
   return out;
 }
-function checkout(d: DB, a: Extract<Command, { type: "checkout" }>) {
+function checkout(d: DB, a: Extract<Command, { type: "checkout" }>, actuals?: Map<string, Actual>) {
   const w = find(d.weeks, a.week);
-  const { cart, actual, estimate } = weekly(d, w);
+  const info = weekly(d, w),
+    estimate = info.estimate;
+  const cart = actuals ? info.cart.filter((i) => actuals.has(i.id)) : info.cart;
+  const actual = actuals ? sum(cart.map((i) => actuals.get(i.id)!.total)) : info.actual;
   check(
     cart.length && cart.every((i) => i.price !== null),
     "Check at least one item and enter each actual price",
@@ -265,7 +273,10 @@ function checkout(d: DB, a: Extract<Command, { type: "checkout" }>) {
   d.trips.push(trip);
   for (const s of cart) {
     const productId = s.substitute ?? s.productId;
-    const p = packageFor(d, s);
+    const receipt = actuals?.get(s.id);
+    const p = receipt
+      ? { ...packageFor(d, s), packageQuantity: receipt.line.size, packageUnit: receipt.line.unit }
+      : packageFor(d, s);
     const line = uid(),
       price = s.price!,
       stock = uid(),
@@ -281,9 +292,14 @@ function checkout(d: DB, a: Extract<Command, { type: "checkout" }>) {
       packageQuantity: p.packageQuantity,
       packageUnit: p.packageUnit,
       price,
-      total: s.packages * price,
+      total: receipt?.total ?? s.packages * price,
       estimate: est ? cents(est.estimatedPricePerPackage) * s.packages : null,
-      ...normalized(price, p.packageQuantity, p.packageUnit),
+      ...normalized(
+        receipt?.total ?? price,
+        p.packageQuantity,
+        p.packageUnit,
+        receipt ? s.packages : 1,
+      ),
     });
     d.inventory.push({
       id: stock,
@@ -305,6 +321,7 @@ function checkout(d: DB, a: Extract<Command, { type: "checkout" }>) {
     });
     s.state = "purchased";
   }
+  return trip.id;
 }
 export function run(current: DB, input: Command): DB {
   const a = command.parse(input);
@@ -434,6 +451,19 @@ export function run(current: DB, input: Command): DB {
       });
       break;
     }
+    case "task":
+      setTask(d, a.week, a.task, a.done);
+      break;
+    case "draft":
+      draft(d, a.receipt);
+      break;
+    case "discard":
+      check(!find(d.receipts, a.id).confirmed, "A confirmed receipt cannot be discarded");
+      d.receipts = d.receipts.filter((r) => r.id !== a.id);
+      break;
+    case "confirmReceipt":
+      confirmReceipt(d, a, checkout);
+      break;
     case "import":
       loadPlan(d, a.plan, a.filename);
       break;
@@ -459,7 +489,7 @@ export function run(current: DB, input: Command): DB {
             meal: m.id,
             purchase: null,
             delta: -part.quantity,
-            date: today(),
+            date: today(d.profiles[0].timezone),
             reason: "Meal completed",
           });
         }
@@ -527,6 +557,31 @@ export function run(current: DB, input: Command): DB {
     case "checkout":
       checkout(d, a);
       break;
+    case "moveStock": {
+      const from = find(d.inventory, a.id);
+      check(from.location !== a.location, "Select another storage location");
+      check(a.quantity <= from.quantity, "Quantity exceeds available stock");
+      const left = Number((from.quantity - a.quantity).toFixed(9));
+      check(Math.abs(left + a.quantity - from.quantity) < 1e-9, "Unsupported precision");
+      const to = { ...from, id: uid(), quantity: a.quantity, location: a.location };
+      from.quantity = left;
+      d.inventory.push(to);
+      const date = today(d.profiles[0].timezone);
+      for (const [stock, delta] of [
+        [from.id, -a.quantity],
+        [to.id, a.quantity],
+      ] as const)
+        d.movements.push({
+          id: uid(),
+          stock,
+          delta,
+          date,
+          purchase: null,
+          meal: null,
+          reason: from.location + " → " + to.location,
+        });
+      break;
+    }
     case "stock": {
       if (a.product && !d.products.some((p) => p.id === a.product?.id)) d.products.push(a.product);
       find(d.products, a.productId);
@@ -553,10 +608,26 @@ export function run(current: DB, input: Command): DB {
           meal: null,
           purchase: null,
           delta,
-          date: today(),
+          date: today(d.profiles[0].timezone),
           reason: "Stock count",
         });
       break;
+    }
+  }
+  // Keep drafts editable if an import changes, or checkout uses their planned items.
+  for (const r of d.receipts) {
+    if (r.confirmed) continue;
+    for (const l of r.content.lines) {
+      if (
+        l.shoppingId &&
+        !d.shopping.some(
+          (i) => i.id === l.shoppingId && i.week === r.week && i.state !== "purchased",
+        )
+      ) {
+        l.shoppingId = null;
+        l.confidence = "review";
+        l.reviewed = false;
+      }
     }
   }
   return d;

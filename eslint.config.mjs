@@ -3,7 +3,15 @@ import ts from "eslint-config-next/typescript";
 const config = [
   ...next,
   ...ts,
-  { ignores: ["supabase/functions/**", ".next/**", "next-env.d.ts", "test-results/**"] },
+  {
+    ignores: [
+      "public/ocr/**",
+      "supabase/functions/**",
+      ".next/**",
+      "next-env.d.ts",
+      "test-results/**",
+    ],
+  },
 ];
 
 export default config;

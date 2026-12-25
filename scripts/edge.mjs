@@ -4,7 +4,16 @@ import { join } from "node:path";
 const target = "supabase/functions/household";
 mkdirSync(target, { recursive: true });
 const versions = JSON.parse(readFileSync("package-lock.json", "utf8")).packages;
-for (const name of ["actions", "contract", "dates", "household", "model", "storage"]) {
+for (const name of [
+  "actions",
+  "contract",
+  "dates",
+  "household",
+  "model",
+  "storage",
+  "receipts",
+  "prep",
+]) {
   const src = readFileSync("lib/" + name + ".ts", "utf8")
     .replace(/from "(\.\/\w+)"/g, 'from "$1.ts"')
     .replace(

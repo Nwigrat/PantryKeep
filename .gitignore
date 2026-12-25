@@ -10,3 +10,4 @@ test-results/
 *.log
 supabase/.temp/
 supabase/functions/household/
+public/ocr/

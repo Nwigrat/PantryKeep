@@ -1,3 +1,4 @@
+import { Reminders } from "./prep";
 import { useState } from "react";
 import { Heart, Star, Clock3, ChefHat, BookOpen } from "lucide-react";
 import {
@@ -37,6 +38,7 @@ export function Meals() {
           Recipe book
         </Button>
       </div>
+      {w && <Reminders week={w.id} />}
       {!w || !d.meals.some((m) => m.week === w.id) ? (
         <Card>
           <Empty>
@@ -49,6 +51,7 @@ export function Meals() {
           {days.map((date) => (
             <Card key={date} cls={date === day ? "today" : ""}>
               <Title>{fmt(date, { weekday: "long", month: "short", day: "numeric" })}</Title>
+              {w && <Reminders week={w.id} date={date} />}
               {["breakfast", "lunch", "dinner", "snack"].map((type) => {
                 const meals = d.meals.filter((m) => m.date === date && m.mealType === type);
                 return meals.length ? (
@@ -306,6 +309,7 @@ function Recipe({ r, count }: { r: Entity<"recipes">; count: number }) {
               </b>
             </div>
           ))}
+        <Reminders recipeId={r.id} />
         <h3>Instructions</h3>
         {r.preparationNotes && <p>{r.preparationNotes}</p>}
         {r.instructions.map((s, i) => (

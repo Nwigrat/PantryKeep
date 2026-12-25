@@ -1114,3 +1114,217 @@ button.line:hover {
 .login {
   background: radial-gradient(ellipse at top, var(--soft), transparent 72%);
 }
+
+/* Preparation and receipt review */
+.prep-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.prep-row:last-child {
+  border: 0;
+}
+.prep-row input[type="checkbox"] {
+  width: 25px;
+  height: 25px;
+  margin-top: 1px;
+  accent-color: #087758;
+}
+.prep-row > details,
+.guide {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+.guide {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.guide summary,
+.prep-row summary {
+  list-style: none;
+  line-height: 1.6;
+}
+.guide summary::-webkit-details-marker,
+.prep-row summary::-webkit-details-marker {
+  display: none;
+}
+.prep-row > details > summary {
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+.prep-row summary small {
+  grid-column: 1/-1;
+}
+.guide summary {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.guide[open] > summary svg,
+.prep-row details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.steps {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.prep-inline {
+  margin: 12px 0;
+}
+.pill,
+.priority {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--green);
+  text-transform: capitalize;
+  font-weight: 650;
+}
+.priority,
+.pill.warning {
+  background: #ffefcf;
+  color: #824700;
+}
+.guide + .stack {
+  margin-top: 14px;
+}
+.scanner {
+  width: 100%;
+  max-width: 840px;
+  margin: 0 auto;
+}
+.scanner .stack {
+  gap: 15px;
+}
+.capture-btn {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 18px 6px;
+  border: 1px dashed var(--accent);
+  background: var(--soft);
+  color: var(--green);
+  border-radius: 14px;
+  text-align: center;
+}
+.capture-btn svg {
+  width: 20px;
+}
+.capture-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.capture-btn:focus-within {
+  outline: 2px solid var(--green);
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 14px;
+}
+.photos > div {
+  min-width: 0;
+  width: 100%;
+  max-width: 280px;
+  margin: auto;
+}
+.scan-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  width: 100%;
+}
+.scan-preview {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.crop-window {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax #021e21a6;
+  border: 2px solid var(--accent);
+}
+.photos input[type="range"] {
+  accent-color: #087758;
+  padding: 0;
+}
+.receipt-line {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--bg);
+}
+.receipt-line details {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.compare > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.compare > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.receipt-sizes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.scanner button {
+  white-space: normal;
+  min-height: 42px;
+  height: auto;
+}
+@media (max-width: 540px) {
+  .scanner {
+    padding: 14px;
+  }
+  .scanner .pair {
+    gap: 8px;
+  }
+  .receipt-line {
+    padding: 12px;
+  }
+  .capture-btn {
+    flex-direction: column;
+  }
+  .prep-row {
+    gap: 8px;
+  }
+  .receipt-sizes input,
+  .receipt-sizes select {
+    padding: 8px;
+  }
+  .scanner .heading {
+    flex-wrap: wrap;
+  }
+}
+
+.scanner ~ .card,
+.scanner ~ .cartbar,
+.scanner ~ .empty {
+  display: none;
+}

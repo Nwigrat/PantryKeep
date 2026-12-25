@@ -22,7 +22,7 @@ import { categories, defaults, find, summary, weekly, type Entity } from "@/lib/
 import { cycle, fmt } from "@/lib/dates";
 import { plan, cents, sum, type Plan } from "@/lib/contract";
 import { samePlan, importHistory, importRemoval } from "@/lib/actions";
-import { expenseCSV, purchaseCSV, report } from "@/lib/export";
+import { expenseCSV, purchaseCSV, report, report11 } from "@/lib/export";
 
 export function Allocations({ date }: { date: string }) {
   const { d } = useApp(),
@@ -73,6 +73,7 @@ export function Settings() {
             type: "settings",
             profile: {
               name: val(f, "name"),
+              timezone: val(f, "timezone"),
               day: start,
               store: val(f, "store"),
               shoppingDay: +val(f, "shoppingDay"),
@@ -120,7 +121,8 @@ export function Settings() {
             ))}
           </Select>
         </div>
-        <p>MAD • Africa/Casablanca • English</p>
+        <Field title="Time zone" name="timezone" defaultValue={p.timezone ?? "Africa/Casablanca"} />
+        <p>MAD • English</p>
         <Check
           title="Carry unused personal allowance into the next week"
           name="rollover"
@@ -328,7 +330,7 @@ export function Exchange() {
             Import weekly plan
           </Title>
           <div className="stack">
-            <p>Choose a version 1.0 JSON file up to 1 MB. Review the plan before saving.</p>
+            <p>Choose a version 1.0 or 1.1 JSON file up to 1 MB. Review the plan before saving.</p>
             <input
               aria-label="Weekly plan JSON"
               type="file"
@@ -376,6 +378,12 @@ export function Exchange() {
                     </div>
                   ))}
                 </div>
+                {p.schemaVersion === "1.1" && (
+                  <p>
+                    {p.postShoppingPlan.tasks.length} preparation tasks •{" "}
+                    {p.postShoppingPlan.storageGuidance.length} storage guides
+                  </p>
+                )}
                 <strong>Estimated groceries · {money(total)}</strong>
                 <p>
                   Weekly grocery budget {money(cents(p.budget.groceries))} • Personal{" "}
@@ -463,6 +471,19 @@ export function Exchange() {
             }}
           >
             Weekly feedback JSON
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!w}
+            onClick={() => {
+              try {
+                download("feedback-" + w!.id + "-1.1.json", report11(d, w!.id));
+              } catch {
+                notify("Unable to export this plan.");
+              }
+            }}
+          >
+            Feedback 1.1 · Prep & receipts
           </Button>
           <p>
             Includes current inventory, financial totals and personal recipe notes. Review before

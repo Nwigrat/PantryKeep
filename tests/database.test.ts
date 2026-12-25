@@ -6,6 +6,9 @@ import { demo } from "../lib/sample";
 import { run } from "../lib/actions";
 import { empty, type DB } from "../lib/model";
 import { diff, clean } from "../lib/storage";
+import { plan } from "../lib/contract";
+import { blankLine, newReceipt } from "../lib/parser";
+import example from "../schemas/example-import-1.1.json";
 test("Postgres migration, tenant isolation, checkout rollback and concurrent writes", async () => {
   const db = new PGlite();
   const a = crypto.randomUUID(),
@@ -24,6 +27,9 @@ create function auth.uid() returns uuid language sql stable as $$ select current
       /Registration is closed/,
     );
     await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+    await db.exec(
+      readFileSync("supabase/migrations/20261225185557_preparation_and_receipts.sql", "utf8"),
+    );
     const write = async (user: string, v: number, before: DB, after: DB) => {
       const patch = diff(before, after);
       await db.query("select write_household($1,$2,$3,$4)", [
@@ -80,14 +86,63 @@ create function auth.uid() returns uuid language sql stable as $$ select current
     assert.deepEqual(after.inventory, before.inventory);
     assert.deepEqual(after.expenses, before.expenses);
     await assert.rejects(write(a, 3, before, cleared), /Stale/);
+    const imported = run(after, {
+      type: "import",
+      filename: "example.json",
+      plan: plan.parse(example),
+    });
+    const prepared = run(imported, { type: "task", week: day, task: "portion", done: true });
+    const receipt = {
+      ...newReceipt(day, "Synthetic Market", day),
+      number: "D01",
+      total: 1001,
+      lines: [
+        {
+          ...blankLine(),
+          description: "Synthetic purchase",
+          packages: 3,
+          amount: 1001,
+          create: true,
+          reviewed: true,
+        },
+      ],
+    };
+    const saved = run(prepared, { type: "draft", receipt });
+    await write(a, 4, after, saved);
+    const reloaded = await read();
+    assert.equal(reloaded.receipts[0].confirmed, null);
+    assert.ok(reloaded.prep_events[0].done);
+    const confirmed = run(reloaded, { type: "confirmReceipt", receipt, distinct: false });
+    const invalid = structuredClone(confirmed);
+    invalid.movements.at(-1)!.stock = "missing-stock";
+    await assert.rejects(write(a, 5, reloaded, invalid));
+    assert.deepEqual(await read(), reloaded);
+    await write(a, 5, reloaded, confirmed);
+    await assert.rejects(write(a, 5, reloaded, confirmed), /Stale/);
+    const final = await read();
+    assert.ok(final.receipts[0].confirmed);
+    assert.equal(final.expenses.length, reloaded.expenses.length + 1);
+    assert.equal(final.inventory.length, reloaded.inventory.length + 1);
     await db.exec(`reset role; set role authenticated; set test.account='${b}'`);
     assert.equal((await db.query("select * from price_history")).rows.length, 0);
     assert.equal((await db.query("select * from profiles")).rows.length, 1);
     assert.equal((await db.query("select * from imports")).rows.length, 1);
+    for (const view of [
+      "prep_events",
+      "storage_guidance",
+      "planned_portions",
+      "preparation_tasks",
+      "receipts",
+      "receipt_lines",
+    ])
+      assert.equal((await db.query("select * from " + view)).rows.length, 0);
     await assert.rejects(db.query("select read_household($1)", [a]), /permission denied/);
     await assert.rejects(db.query("delete from expenses"), /permission denied/);
     await db.exec(`set test.account='${a}'`);
-    assert.equal((await db.query("select * from price_history")).rows.length, 1);
+    assert.equal((await db.query("select * from price_history")).rows.length, 2);
+    assert.equal((await db.query("select * from planned_portions")).rows.length, 2);
+    assert.equal((await db.query("select * from preparation_tasks")).rows.length, 2);
+    assert.equal((await db.query("select * from receipt_lines")).rows.length, 1);
   } finally {
     await db.close();
   }

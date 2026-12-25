@@ -1,4 +1,6 @@
-﻿import { z } from "zod";
+﻿import { scale } from "./contract";
+export { scale };
+import { z } from "zod";
 import {
   label,
   unit,
@@ -25,6 +27,18 @@ export const profile = z.object({
   servings: count,
   diet: notes,
   rollover: z.boolean(),
+  timezone: z
+    .string()
+    .max(80)
+    .refine((zone) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: zone });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Invalid time zone")
+    .default("Africa/Casablanca"),
   theme: z.enum(["light", "dark", "system"]),
 });
 export const product = z.object({
@@ -62,6 +76,38 @@ const budget = z.object({
   opening: amount,
   allocations: z.array(z.object({ category: id, amount })),
 });
+
+export const receiptLine = z.object({
+  id,
+  description: z.string().max(180),
+  barcode: z.string().max(100),
+  packages: count,
+  size: qty.or(z.literal(0)),
+  unit,
+  amount,
+  discount: amount,
+  unitPrice: amount.nullable(),
+  productId: id.nullable(),
+  shoppingId: z.string().max(400).nullable(),
+  create: z.boolean(),
+  alias: z.boolean(),
+  category: id,
+  confidence: z.enum(["matched", "review", "unmatched"]),
+  reviewed: z.boolean(),
+});
+export const receipt = z.object({
+  id,
+  week: id,
+  store: label,
+  date,
+  number: z.string().max(100),
+  total: amount.nullable(),
+  fees: amount,
+  discount: amount,
+  lines: z.array(receiptLine).max(250),
+});
+export type Receipt = z.infer<typeof receipt>;
+export type ReceiptLine = z.infer<typeof receiptLine>;
 export const command = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("settings"),
@@ -89,6 +135,22 @@ export const command = z.discriminatedUnion("type", [
     withdraw: z.boolean(),
     excluded: z.boolean(),
     date,
+  }),
+
+  z.object({
+    type: z.literal("moveStock"),
+    id,
+    quantity: z.number().positive().max(1e10),
+    location: label,
+  }),
+  z.object({ type: z.literal("task"), week: id, task: id, done: z.boolean() }),
+  z.object({ type: z.literal("draft"), receipt }),
+  z.object({ type: z.literal("discard"), id }),
+  z.object({
+    type: z.literal("confirmReceipt"),
+    receipt,
+    distinct: z.boolean(),
+    expense: id.optional(),
   }),
   z.object({ type: z.literal("import"), plan, filename: label }),
   z.object({ type: z.literal("removeImport"), id, scope: z.enum(["plan", "revision"]) }),
@@ -161,6 +223,16 @@ type Data = {
     personal: number;
     checked: string | null;
   };
+  prep_events: { week: string; task: string; done: boolean; at: string };
+  receipts: {
+    week: string;
+    content: Receipt;
+    fingerprint: string | null;
+    identifier: string | null;
+    trip: string | null;
+    expenses: string[];
+    confirmed: string | null;
+  };
   imports: { filename: string; at: string; week: string; content: Plan };
   products: z.infer<typeof product>;
   recipes: Omit<z.infer<typeof recipe>, "ingredients">;
@@ -228,6 +300,7 @@ export const defaults: z.infer<typeof profile> = {
   servings: 1,
   diet: "Lactose-friendly",
   rollover: false,
+  timezone: "Africa/Casablanca",
   theme: "system",
 };
 export const categories = [
@@ -254,6 +327,8 @@ export function empty(): DB {
     expenses: [],
     transfers: [],
     weeks: [],
+    prep_events: [],
+    receipts: [],
     imports: [],
     products: [],
     recipes: [],
@@ -381,20 +456,11 @@ export function dueList(d: DB, start: string, end: string) {
   }
   return result.sort((a, b) => a.due.localeCompare(b.due));
 }
-export function scale(u: string): [number, string] {
-  if (u === "g") return [0.001, "kg"];
-  if (u === "ml") return [0.001, "L"];
-  if (u === "cl") return [0.01, "L"];
-  if (u === "l") return [1, "L"];
-  if (["pcs", "pieces", "piece", "each", "dozen"].includes(u))
-    return [u === "dozen" ? 12 : 1, "unit"];
-  return [1, u];
-}
-export function normalized(price: number, quantity: number, u: string) {
+export function normalized(price: number, quantity: number, u: string, packages = 1) {
   const [factor, baseUnit] = scale(u);
   const [digits, places = ""] = String(quantity).split(".");
   if (digits.includes("e") || places.includes("e")) throw Error("Package quantity too small");
-  const divisor = BigInt(digits + places) * BigInt(Math.round(factor * 1000));
+  const divisor = BigInt(packages) * BigInt(digits + places) * BigInt(Math.round(factor * 1000));
   const numerator = BigInt(price) * 1000n * 10n ** BigInt(places.length);
   const value = Number((numerator + divisor / 2n) / divisor);
   if (!Number.isSafeInteger(value)) throw Error("Unit price too high");

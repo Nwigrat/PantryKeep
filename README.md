@@ -1,8 +1,8 @@
 # PantryKeep
 
-A mobile-first household manager for budgeting, meal planning, grocery shopping and stock counts. Bring a weekly JSON file from an external planner, record real purchases and return the week's results to the planner. No AI service, bank connection, scraping or OCR is used.
+A mobile-first household manager for budgeting, meal planning, grocery shopping and stock counts. Bring a weekly JSON file from an external planner, record real purchases and return the week's results to the planner. Receipt recognition runs on the device with Tesseract.js. No AI subscription, bank connection or external OCR service is required.
 
-Built with Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, Radix, Supabase Auth and PostgreSQL, Zod and Recharts. The interface is English. Amounts are MAD and dates use Africa/Casablanca.
+Built with Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, Radix, Supabase Auth and PostgreSQL, Zod and Recharts. The interface is English. Amounts are MAD and dates default to Africa/Casablanca. Change the IANA time zone in Settings.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ The checked-in [project configuration](lib/project.ts) includes the deployment�
 
 1. Create a dedicated Supabase project with an empty public schema. Enable the email and password provider. Turn off **Allow new users to sign up** in Authentication → Sign In / Providers. Leave email verification enabled at project level.
 2. Before applying the registration lock, use **Authentication → Users → Add user → Create new user** to provision the owner with a unique generated password and auto-confirm that account. Never put the owner's email or password in the source or build environment.
-3. Apply the [household migration](supabase/migrations/202612250001_household.sql) and then the [registration lock](supabase/migrations/20261225141648_private_registration.sql) once in the SQL editor. The second migration rejects all future inserts into auth.users, including administrator-created accounts. Existing users can sign in and change their passwords. For intentional account replacement, a database administrator must first remove the trigger in a controlled maintenance window and reapply it immediately afterward. The [optional seed](supabase/seed.sql) is for disposable local tests only.
+3. Apply the [household migration](supabase/migrations/202612250001_household.sql), the [registration lock](supabase/migrations/20261225141648_private_registration.sql) and the [preparation and receipts migration](supabase/migrations/20261225185557_preparation_and_receipts.sql) in order, once in the SQL editor. The second migration rejects all future inserts into auth.users, including administrator-created accounts. Existing users can sign in and change their passwords. For intentional account replacement, a database administrator must first remove the trigger in a controlled maintenance window and reapply it immediately afterward. The [optional seed](supabase/seed.sql) is for disposable local tests only.
 4. Copy `.env.example` to `.env.local` and use your own project's [API keys](https://supabase.com/docs/guides/api/api-keys).
 
 | Variable | Purpose |
@@ -40,6 +40,21 @@ Clients cannot select a target account. The database uses [row level security](h
 1. Import the GitHub project into [Vercel as a Next.js app](https://vercel.com/docs/frameworks/full-stack/nextjs). Use the repository root, npm lockfile, standard Next.js build settings and Node.js 22 or a newer compatible LTS.
 2. For a separate project, configure the two public variables for the correct deployment environment and redeploy. Keep secrets out of builds from untrusted forks. Verify password sign-in, reload and sign-out over HTTPS.
 3. On iPhone use Safari's Share menu and **Add to Home Screen**. The service worker has no fetch handler or data cache. Transactions require a connection. Sign out on shared devices.
+
+## Upgrade an existing 1.0 installation
+
+Apply only the [preparation and receipts migration](supabase/migrations/20261225185557_preparation_and_receipts.sql) once. Then rebuild and deploy the household function as in step 5, and deploy the website with npm run build. Reload existing sessions. The migration adds the profile time zone, preparation events, receipt drafts and confirmations, owner-scoped indexes, and five security-invoker views. It updates both household RPCs and allows package prices rounded to a centime while keeping an exact purchase total. The migration retains existing rows, registration settings, import snapshots and product aliases. Do not re-run seeds.
+
+Use the npm build and dev scripts so the OCR worker, language packs and WebAssembly bundles are copied from installed packages into the generated public/ocr directory. Verify that /ocr/worker.min.js and /ocr/fra.traineddata.gz load from the site after deployment. The first scan downloads the selected language and OCR engine. Language files can be cached by the browser.
+
+## Saturday shopping
+
+1. Import and confirm a [1.1 weekly plan](schemas/example-import-1.1.json). Select the right week under **Shopping**. Older plans work with the scanner too.
+2. Choose **Scan Receipt**. Take a photo or upload up to ten non-overlapping images in order. Rotate or crop each before **Read receipt**. Use a flat, well-lit receipt. Use JPEG or PNG if the device cannot decode a photo. French is the default. English and Arabic recognition models are available, with parsing tuned primarily for French supermarket layouts.
+3. Compare printed amounts, quantities, weights, discounts and dates. Expand matched rows to edit them. Review uncertain matches, choose substitutions, create products, save aliases or change expense categories. Remove non-products or duplicate rows. Use **Add line manually** if OCR misses an item. Enter line totals before any separately entered discount. Do not enter a promotion twice. Basket discounts and fees are distributed proportionally using integer centimes.
+4. **Save draft** stores structured fields under the account. Resume or discard it from Shopping. Closing an unsaved review or leaving the page loses unsaved edits. Photos and full OCR output stay in temporary browser memory. No photo or raw text archive is created. Check extracted fields for unrelated personal details before saving.
+5. Confirm only when the printed and reviewed totals agree. Exact duplicate receipt identifiers or matching baskets without numbers are blocked. A corresponding manual checkout is also blocked. Review similar payments, link an existing grocery expense when appropriate and mark a payment as separate only if it really is a different trip. Other categories create expenses without stock. Unrelated checked items remain in the cart.
+6. Open **After Shopping** after checkout or from Shopping. Expand a task for directions, portions and meal links. Check or uncheck to record progress. Missing items, substitutions and short portions need review. Use **Pantry → Move or split stock** to change locations explicitly. Dashboard, meal and recipe reminders are in-app only.
 
 ## Financial and household behavior
 
@@ -89,4 +104,4 @@ npm run build
 npm run smoke
 ```
 
-Contract generation rewrites the four JSON files under `schemas/`. Tests include embedded PostgreSQL via PGlite with simulated Supabase roles, migration execution, rollback, stale revisions, RLS, exact calculations and workflow regression cases. Browser tests require Google Chrome and a production build. They use isolated mock Auth and household responses, block outbound requests and exercise login, onboarding, checkout, meals, export and logout at 390 × 844 and 1440 × 980 on port 3194. Screenshots go to ignored `test-results/`. Check live Auth and physical iPhone installation separately.
+Contract generation rewrites the versioned schemas and examples under `schemas/`. Tests include embedded PostgreSQL via PGlite with simulated Supabase roles, migration execution, rollback, stale revisions, RLS, exact calculations and workflow regression cases. Browser tests require Google Chrome and a production build. They use isolated mock Auth and household responses, block outbound requests and exercise login, onboarding, checkout, meals, export and logout at 390 × 844 and 1440 × 980 on port 3194. The scan test builds a synthetic Marjane-style image, exercises multi-photo selection, rotation, crop, real local OCR, draft, checkout and preparation undo. For mobile WebKit, install the browser with npx playwright-core install webkit and set PANTRYKEEP_WEBKIT=1 before running npm run smoke. This uses the browser engine with a simulated mobile viewport and a file input. Physical camera capture and iOS Safari still need a device test. Screenshots go to ignored `test-results/`. Check live Auth and physical iPhone installation separately.
