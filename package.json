@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "contracts": "tsx scripts/contracts.ts",
-    "smoke": "node scripts/smoke.mjs"
+    "edge": "node scripts/edge.mjs",
+    "smoke": "node --import tsx scripts/smoke.mjs"
   },
   "repository": {
     "type": "git",

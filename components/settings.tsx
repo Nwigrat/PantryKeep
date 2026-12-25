@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Upload, FileJson } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import {
   Amount,
   Button,
@@ -19,11 +19,11 @@ import {
   type Modal,
 } from "./shared";
 import { categories, defaults, find, summary, weekly } from "@/lib/model";
-import { cycle, shift, fmt } from "@/lib/dates";
+import { cycle, fmt } from "@/lib/dates";
 import { plan, cents, sum, type Plan } from "@/lib/contract";
 import { samePlan } from "@/lib/actions";
 import { expenseCSV, purchaseCSV, report } from "@/lib/export";
-import { sample } from "@/lib/sample";
+
 export function Allocations({ date }: { date: string }) {
   const { d } = useApp(),
     s = summary(d, date);
@@ -57,7 +57,7 @@ export function readBudget(f: FormData, start: string) {
   };
 }
 export function Settings() {
-  const { d, day, save, preview } = useApp(),
+  const { d, day, save } = useApp(),
     first = !d.profiles.length,
     p = d.profiles[0] ?? defaults;
   const [start, set] = useState(p.day),
@@ -87,7 +87,6 @@ export function Settings() {
           })
         }
       >
-        {preview && <p>Demo only. Changes reset on reload.</p>}
         <Field title="First name" name="name" defaultValue={p.name} />
         <Field title="Default supermarket" name="store" defaultValue={p.store} />
         <div className="pair">
@@ -200,7 +199,7 @@ function download(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export function Exchange() {
-  const { d, day, save, busy, setWeek, notify, go } = useApp(),
+  const { d, save, busy, setWeek, notify, go } = useApp(),
     { w } = usePeriod();
   const [file, choose] = useState<{ plan: Plan; name: string }>(),
     [errors, show] = useState<string[]>([]);
@@ -246,13 +245,7 @@ export function Exchange() {
                 {s}
               </p>
             ))}
-            <Button
-              variant="outline"
-              onClick={() => download("sample-week.json", sample(shift(day, 7)))}
-            >
-              <FileJson />
-              Download example plan
-            </Button>
+
             {file && p && (
               <>
                 <h3>

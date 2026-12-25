@@ -1,0 +1,5 @@
+project_id = "pantrykeep"
+
+[functions.household]
+# The handler validates the bearer token with Supabase Auth before every read or write.
+verify_jwt = false

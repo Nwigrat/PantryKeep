@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync } from "node:fs";
 import next from "next";
-if (process.env.NEXT_PUBLIC_SUPABASE_URL) throw Error("Smoke tests require a demo build");
+import { empty } from "../lib/model.ts";
+import { run } from "../lib/actions.ts";
 const app = next({ dev: false, hostname: "127.0.0.1", port: 3194 });
 await app.prepare();
 const server = createServer(app.getRequestHandler());
@@ -41,21 +42,62 @@ try {
         name + " overflow",
       );
     };
+    // Isolate all test records and credentials. No test data reaches Supabase.
+    let data = empty(),
+      version = 0;
+    const fixture = {
+      id: "test-owner",
+      email: "fixture@example.invalid",
+      aud: "authenticated",
+      role: "authenticated",
+      app_metadata: {},
+      user_metadata: {},
+    };
+    await page.route("**/*", async (route) => {
+      const req = route.request(),
+        url = new URL(req.url());
+      if (url.pathname === "/auth/v1/token")
+        return route.fulfill({
+          json: {
+            access_token: "test-token",
+            token_type: "bearer",
+            refresh_token: "mock-refresh",
+            expires_in: 3600,
+            user: fixture,
+          },
+        });
+      if (url.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
+      if (url.hostname !== "127.0.0.1") return route.abort();
+      if (url.pathname === "/api/household") {
+        assert.equal(req.headers().authorization, "Bearer test-token");
+        if (req.method() === "POST") {
+          const body = req.postDataJSON();
+          assert.equal(body.version, version);
+          data = run(data, body.command);
+          version++;
+        }
+        return route.fulfill({ json: { data, version } });
+      }
+      return route.continue();
+    });
     try {
       await page.goto("http://127.0.0.1:3194");
-      await page.getByText(/Demo/).filter({ visible: true }).first().waitFor();
+      await button("Sign in").waitFor();
+      await snap("login");
+      assert.equal(await page.getByText(/sign up|demo|register/i).count(), 0);
+      await page.getByLabel("Email").fill(fixture.email);
+      await page.getByLabel("Password").fill("test-only");
+      await click("Sign in");
+      await page.getByLabel("First name").fill("Test");
+      await page.getByLabel("Opening spending balance").fill("800");
+      await page.getByLabel("Groceries", { exact: true }).fill("100");
+      await click("Start planning");
       await page.getByText("Budget overview").waitFor();
       await snap("home");
       await click("Switch theme");
       await page.locator("html[data-theme=dark]").waitFor();
       await snap("dark");
       await click("Switch theme");
-      await more("Settings");
-      await click("Try onboarding with an empty demo");
-      await page.getByLabel("First name").fill("Test");
-      await page.getByLabel("Opening spending balance").fill("800");
-      await page.getByLabel("Groceries", { exact: true }).fill("100");
-      await click("Start planning");
       await more("Import & export");
       await page.getByLabel("Weekly plan JSON").setInputFiles("schemas/example-import.json");
       await click("Confirm import");
@@ -93,6 +135,10 @@ try {
       assert.equal(json.purchases[0].total, 22.25);
       assert.equal(json.pantry[0].quantity, 450);
       assert.equal(json.recipes[0].rating, 4);
+      await more("Settings");
+      await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+      await button("Sign in").waitFor();
+      assert.equal(await page.getByText("Budget overview").count(), 0);
       assert.deepEqual(issues, []);
       console.log(width, "px workflow passed");
     } catch (error) {

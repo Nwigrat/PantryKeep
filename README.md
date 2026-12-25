@@ -13,32 +13,33 @@ npm ci
 npm run dev
 ```
 
-Open [localhost on port 3000](http://localhost:3000). Without both public Supabase settings the site runs a **temporary demo** in memory. The example household is fictional and resets on reload. Never enter real data in the demo. Go to **Settings → Try onboarding with an empty demo** for a blank household.
+Open [localhost on port 3000](http://localhost:3000). PantryKeep requires an existing account. There is no demo fallback, public signup or automatic email registration. The initial screen after the first login is an empty household setup form. Enter only your own balances and preferences.
 
-To try the workflow, download an example from **Import & export**, choose that JSON file, inspect its dates and estimates, then confirm. Open **Shopping**, choose an item, enter the actual package price and quantity, and confirm checkout. Check **Budget**, **Pantry** and **Price history**. In **Meals**, open a meal, select completed and optionally deduct available ingredients. Rate the recipe. In **Import & export**, select the same dates and download weekly feedback.
+The checked-in [project configuration](lib/project.ts) includes the deployment’s public Supabase URL and browser publishable key. These identify the Auth service and do not authorize database access. For a separate installation, override **both** public settings before running or building. Never use the existing project for development fixtures.
 
-## Connect Supabase
+## Configure a separate Supabase project
 
-1. Create a Supabase project. Use a dedicated project or an empty public schema. Apply [the migration](supabase/migrations/202612250001_household.sql) once through the SQL editor, or link a Supabase CLI project and run `supabase db push`. The migration expects the standard Supabase auth schema and roles. Leave the Data API available for the public schema. The [optional seed](supabase/seed.sql) does nothing until given a new local test user's UUID. It creates only a product. Never seed a production account.
-2. Enable the email provider and the [magic link email flow](https://supabase.com/docs/guides/auth/auth-email-passwordless). Set the Site URL to the production origin and allow the exact local and production redirect URLs including the root path. During local setup use `http://localhost:3000/`. Configure production SMTP, sender verification and rate limits before inviting users.
-3. Copy `.env.example` to `.env.local`. Get [project API keys](https://supabase.com/docs/guides/api/api-keys) from the same project. Keep the secret in server environment variables only.
+1. Create a dedicated Supabase project with an empty public schema. Enable the email and password provider. Turn off **Allow new users to sign up** in Authentication → Sign In / Providers. Leave email verification enabled at project level.
+2. Before applying the registration lock, use **Authentication → Users → Add user → Create new user** to provision the owner with a unique generated password and auto-confirm that account. Never put the owner's email or password in the source or build environment.
+3. Apply the [household migration](supabase/migrations/202612250001_household.sql) and then the [registration lock](supabase/migrations/20261225141648_private_registration.sql) once in the SQL editor. The second migration rejects all future inserts into auth.users, including administrator-created accounts. Existing users can sign in and change their passwords. For intentional account replacement, a database administrator must first remove the trigger in a controlled maintenance window and reapply it immediately afterward. The [optional seed](supabase/seed.sql) is for disposable local tests only.
+4. Copy `.env.example` to `.env.local` and use your own project's [API keys](https://supabase.com/docs/guides/api/api-keys).
 
-| Variable | Value |
+| Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser publishable key or legacy anon key |
-| `SUPABASE_SECRET_KEY` | Server secret or legacy service role key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser publishable key |
+| `SUPABASE_SECRET_KEY` | Optional server-only secret for running the handler in Next.js instead of Supabase Edge |
 
-4. Restart Next.js and sign in via email. Check that the demo label has disappeared. Complete onboarding, refresh and confirm that the settings persist. Before launch verify a second account sees an empty household. Use separate projects and keys for staging and production.
+5. By default, Next.js forwards the bearer token and command to the project's **household** Edge Function. Generate the function sources with `npm run edge`, then deploy using `npx supabase functions deploy household --project-ref YOUR_PROJECT_REF` from a CLI authenticated for your project. Repeat whenever the shared domain or server code changes. The handler reads the service role credential from the Supabase Edge environment. It validates every token via [Supabase Auth](https://supabase.com/docs/reference/javascript/auth-getuser) before reading any household or applying any command. This is why the gateway's legacy JWT check is disabled for this function. Alternatively, setting the server secret in Next.js runs the same handler directly without an Edge Function.
+6. Restart Next.js and sign in with the confirmed owner. Check onboarding, refresh and sign out. No magic link or email OTP is required.
 
-The server verifies each bearer token with [Supabase Auth](https://supabase.com/docs/reference/javascript/auth-getuser) and derives the account from the verified user. Clients cannot select a target account. The database uses [row level security](https://supabase.com/docs/guides/database/postgres/row-level-security) and owner-scoped foreign keys. Authenticated users have read access to their own rows. Mutations pass through the server. Never publish the server key or put it in a variable starting with `NEXT_PUBLIC_`.
+Clients cannot select a target account. The database uses [row level security](https://supabase.com/docs/guides/database/postgres/row-level-security) and owner-scoped foreign keys. Authenticated users have read access to their own rows. Mutations pass through the authenticated server handler. Never put a privileged key in a variable starting with `NEXT_PUBLIC_`.
 
 ## Deploy to Vercel
 
-1. Import this GitHub project into [Vercel as a Next.js app](https://vercel.com/docs/frameworks/full-stack/nextjs). Use the repository root, the npm lockfile, standard Next.js build settings and Node.js 22 or a newer compatible LTS. The API requires server functions.
-2. Add all three environment variables to the correct deployment environment. Mark the server key sensitive. Configure the production domain in Supabase Auth. Redeploy after changing public variables because Next.js embeds them at build time.
-3. On the HTTPS deployment verify the email redirect, two-account isolation, import, checkout, reload and export. Keep private preview URLs out of the production redirect list unless explicitly required.
-4. On iPhone use Safari's Share menu and **Add to Home Screen**. The manifest, standalone mode, Apple touch icon and safe-area padding are included. The service worker has no fetch handler or data cache. Transactions require a connection. Sign out on shared devices.
+1. Import the GitHub project into [Vercel as a Next.js app](https://vercel.com/docs/frameworks/full-stack/nextjs). Use the repository root, npm lockfile, standard Next.js build settings and Node.js 22 or a newer compatible LTS.
+2. For a separate project, configure the two public variables for the correct deployment environment and redeploy. Keep secrets out of builds from untrusted forks. Verify password sign-in, reload and sign-out over HTTPS.
+3. On iPhone use Safari's Share menu and **Add to Home Screen**. The service worker has no fetch handler or data cache. Transactions require a connection. Sign out on shared devices.
 
 ## Financial and household behavior
 
@@ -78,4 +79,4 @@ npm run build
 npm run smoke
 ```
 
-Contract generation rewrites the four JSON files under `schemas/`. Tests include embedded PostgreSQL via PGlite with simulated Supabase roles, migration execution, rollback, stale revisions, RLS, exact calculations and workflow regression cases. Browser tests require locally installed Google Chrome and a production build **without Supabase variables**. They start a temporary loopback server on port 3194 and exercise the demo on 390 × 844 and 1440 × 980 viewports. Screenshots go to ignored `test-results/`. Hosted Auth, email delivery and physical iPhone installation require separate checks.
+Contract generation rewrites the four JSON files under `schemas/`. Tests include embedded PostgreSQL via PGlite with simulated Supabase roles, migration execution, rollback, stale revisions, RLS, exact calculations and workflow regression cases. Browser tests require Google Chrome and a production build. They use isolated mock Auth and household responses, block outbound requests and exercise login, onboarding, checkout, meals, export and logout at 390 × 844 and 1440 × 980 on port 3194. Screenshots go to ignored `test-results/`. Check live Auth and physical iPhone installation separately.

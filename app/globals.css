@@ -1091,3 +1091,26 @@ button.line:hover {
     display: none;
   }
 }
+
+.login-card {
+  width: min(410px, 100%);
+  padding: clamp(21px, 5vw, 34px);
+}
+.login-card .heading {
+  margin-bottom: 6px;
+}
+.login-card h2 {
+  font-size: 24px;
+}
+.login-card p {
+  margin-bottom: 4px;
+}
+.login-card input {
+  min-height: 48px;
+}
+.login-card .btn {
+  min-height: 48px;
+}
+.login {
+  background: radial-gradient(ellipse at top, var(--soft), transparent 72%);
+}

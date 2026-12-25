@@ -30,7 +30,6 @@ type App = {
   notify: (s: string) => void;
   week: string;
   setWeek: (s: string) => void;
-  preview: boolean;
 };
 export const Context = createContext<App>(null!);
 export const useApp = () => useContext(Context);

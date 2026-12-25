@@ -16,6 +16,13 @@ create schema auth; create table auth.users(id uuid primary key);
 insert into auth.users values ('${a}'),('${b}');
 create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.account')::uuid $$;`);
     await db.exec(readFileSync("supabase/migrations/202612250001_household.sql", "utf8"));
+    await db.exec(
+      readFileSync("supabase/migrations/20261225141648_private_registration.sql", "utf8"),
+    );
+    await assert.rejects(
+      db.exec("insert into auth.users values (gen_random_uuid())"),
+      /Registration is closed/,
+    );
     await db.exec(readFileSync("supabase/seed.sql", "utf8"));
     const write = async (user: string, v: number, before: DB, after: DB) => {
       const patch = diff(before, after);

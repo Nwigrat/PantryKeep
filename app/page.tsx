@@ -28,13 +28,11 @@ import { Meals, Recipes, FoodDialog } from "@/components/food";
 import { Shopping, Pantry, Prices, ShopDialog } from "@/components/shop";
 import { Exchange, Settings, WeekDialog } from "@/components/settings";
 import { type DB, type Command, empty } from "@/lib/model";
-import { run } from "@/lib/actions";
-import { demo } from "@/lib/sample";
+import { projectUrl, publicKey } from "@/lib/project";
 import { today } from "@/lib/dates";
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const auth = url && key ? createClient(url, key).auth : null;
-const preview = !auth;
+const auth = publicKey
+  ? createClient(projectUrl, publicKey, { auth: { detectSessionInUrl: false } }).auth
+  : null;
 const menu = {
   Home: House,
   Budget: Wallet,
@@ -105,8 +103,7 @@ export default function PageRoot() {
     timer.current = window.setTimeout(() => note(""), 5500);
   }, []);
   useEffect(() => {
-    const date = today(),
-      mode = matchMedia("(prefers-color-scheme: dark)");
+    const mode = matchMedia("(prefers-color-scheme: dark)");
     const refresh = () => {
       setDay(today());
       dark(mode.matches);
@@ -115,11 +112,6 @@ export default function PageRoot() {
     const interval = setInterval(refresh, 60000);
     mode.addEventListener("change", refresh);
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
-    if (!auth)
-      queueMicrotask(() => {
-        set(demo(date));
-        readySet(true);
-      });
     const sub = auth?.onAuthStateChange((_, s) => {
       login(s);
       if (s && s.user.id === user.current) return;
@@ -165,8 +157,7 @@ export default function PageRoot() {
     pending(true);
     lock.current = true;
     try {
-      if (preview) set(run(d, command));
-      else if (session) {
+      if (session) {
         const r = await request(session, { command, version: version.current });
         if (user.current !== session.user.id) return false;
         set(r.data);
@@ -194,7 +185,6 @@ export default function PageRoot() {
     notify,
     week,
     setWeek,
-    preview,
   };
   const toast = notice && (
     <div className="toast" role="status">
@@ -204,6 +194,13 @@ export default function PageRoot() {
       </button>
     </div>
   );
+  if (!auth)
+    return (
+      <main className="center">
+        <Brand />
+        <p>Sign-in is unavailable. Check the Supabase configuration.</p>
+      </main>
+    );
   if (!ready)
     return (
       <main className="center">
@@ -211,17 +208,17 @@ export default function PageRoot() {
         <LoaderCircle className="animate-spin" aria-label="Loading" />
       </main>
     );
-  if (error || (!session && !preview))
+  if (error || !session)
     return (
-      <main className="center">
+      <main className="center login">
         <Brand />
-        <Card>
+        <Card cls="login-card">
           <Title>{error ? "Connection problem" : "Welcome to PantryKeep"}</Title>
           {error ? (
             <>
               <p>{error}</p>
               <Button onClick={() => location.reload()}>Retry</Button>{" "}
-              <Button variant="ghost" onClick={() => auth?.signOut()}>
+              <Button variant="ghost" onClick={() => auth?.signOut({ scope: "local" })}>
                 Sign out
               </Button>
             </>
@@ -231,17 +228,41 @@ export default function PageRoot() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 pending(true);
-                const { error } = await auth!.signInWithOtp({
-                  email: String(new FormData(e.currentTarget).get("email")),
-                  options: { emailRedirectTo: location.origin },
-                });
-                pending(false);
-                notify(error?.message ?? "Check your email for a sign-in link.");
+                const f = new FormData(e.currentTarget);
+                try {
+                  const { error } = await auth!.signInWithPassword({
+                    email: String(f.get("email")).trim(),
+                    password: String(f.get("password")),
+                  });
+                  if (error)
+                    notify(
+                      error.status === 400
+                        ? "Incorrect email or password."
+                        : "Could not sign in. Please try again.",
+                    );
+                } catch {
+                  notify("Unable to connect. Check your connection and try again.");
+                } finally {
+                  pending(false);
+                }
               }}
             >
-              <p>Enter your email to receive a secure sign-in link.</p>
-              <Field title="Email" name="email" type="email" autoComplete="email" />
-              <Button disabled={busy}>Email me a link</Button>
+              <p>Sign in to manage your household.</p>
+              <Field
+                title="Email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              <Field
+                title="Password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+              />
+              <Button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
             </form>
           )}
         </Card>
@@ -252,7 +273,12 @@ export default function PageRoot() {
     return (
       <Context.Provider value={ctx}>
         <main className="setup">
-          <Brand />
+          <div className="row">
+            <Brand />
+            <Button variant="ghost" onClick={() => auth?.signOut({ scope: "local" })}>
+              Sign out
+            </Button>
+          </div>
           <Settings />
           {toast}
         </main>
@@ -271,7 +297,7 @@ export default function PageRoot() {
     </Button>
   );
   const signout = auth && (
-    <Button variant="ghost" onClick={() => auth?.signOut()}>
+    <Button variant="ghost" onClick={() => auth?.signOut({ scope: "local" })}>
       <LogOut />
       Sign out
     </Button>
@@ -298,12 +324,12 @@ export default function PageRoot() {
           {pages.slice(9).map(nav)}
         </nav>
         <div className="aside-bottom">
-          {signout}
+          {page !== "Settings" && signout}
           <button onClick={() => go("Settings")} className="profile">
             <b>{profile.name[0]}</b>
             <span>
               {profile.name}
-              <small>{preview ? "Demo • resets on reload" : "My household"}</small>
+              <small>My household</small>
             </span>
             <ChevronRight size={16} />
           </button>
@@ -313,7 +339,6 @@ export default function PageRoot() {
         <header>
           <div className="mobile-brand">
             <Brand />
-            {preview && <small>Demo</small>}
           </div>
           <div className="desktop-title">
             <h1>{page === "Home" ? "Overview" : page}</h1>
@@ -345,25 +370,10 @@ export default function PageRoot() {
                 </button>
               );
             })}
-            {preview ? <p>Demo data resets on reload.</p> : signout}
+            {signout}
           </Card>
         )}
-        {page === "Settings" && (
-          <div className="mt-4">
-            {signout}
-            {preview && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  set(empty());
-                  go("Home");
-                }}
-              >
-                Try onboarding with an empty demo
-              </Button>
-            )}
-          </div>
-        )}
+        {page === "Settings" && <div className="mt-4">{signout}</div>}
       </main>
       <nav className="bottom">{pages.slice(0, 5).map(nav)}</nav>
       {modal &&
