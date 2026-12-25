@@ -135,6 +135,31 @@ try {
       assert.equal(json.purchases[0].total, 22.25);
       assert.equal(json.pantry[0].quantity, 450);
       assert.equal(json.recipes[0].rating, 4);
+      const original = page.waitForEvent("download");
+      await click("Download JSON");
+      const plan = JSON.parse(readFileSync(await (await original).path(), "utf8"));
+      assert.equal(plan.weekId, json.weekId);
+      await click("Remove plan");
+      await snap("remove");
+      await click("Cancel");
+      await click("Remove plan");
+      await page.getByRole("dialog").getByRole("button", { name: "Remove plan" }).click();
+      await page.getByText("No imports yet.").waitFor();
+      assert.equal(data.meals.length, 1);
+      assert.equal(data.shopping.length, 1);
+      plan.store = "Revised store";
+      await page
+        .getByLabel("Weekly plan JSON")
+        .setInputFiles({
+          name: "revised.json",
+          mimeType: "application/json",
+          buffer: Buffer.from(JSON.stringify(plan)),
+        });
+      await click("Confirm update");
+      await page.getByText("Banana honey oats").waitFor();
+      assert.equal(data.purchases.length, 1);
+      assert.equal(data.inventory[0].quantity, 450);
+      assert.equal(data.weeks[0].store, plan.store);
       await more("Settings");
       await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
       await button("Sign in").waitFor();

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, Trash2 } from "lucide-react";
 import {
   Amount,
   Button,
@@ -18,10 +18,10 @@ import {
   val,
   type Modal,
 } from "./shared";
-import { categories, defaults, find, summary, weekly } from "@/lib/model";
+import { categories, defaults, find, summary, weekly, type Entity } from "@/lib/model";
 import { cycle, fmt } from "@/lib/dates";
 import { plan, cents, sum, type Plan } from "@/lib/contract";
-import { samePlan } from "@/lib/actions";
+import { samePlan, importHistory, importRemoval } from "@/lib/actions";
 import { expenseCSV, purchaseCSV, report } from "@/lib/export";
 
 export function Allocations({ date }: { date: string }) {
@@ -198,6 +198,118 @@ function download(filename: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+function ImportFile({ entry, archived = false }: { entry: Entity<"imports">; archived?: boolean }) {
+  const { open, busy } = useApp();
+  return (
+    <div className="line">
+      <strong>{entry.filename}</strong>
+      <small>
+        {entry.content.startDate} – {entry.content.endDate}
+      </small>
+      <small>
+        Imported {new Date(entry.at).toLocaleString("en-GB", { timeZone: "Africa/Casablanca" })}
+      </small>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            download(
+              entry.filename.toLowerCase().endsWith(".json")
+                ? entry.filename
+                : entry.filename + ".json",
+              entry.content,
+            )
+          }
+        >
+          <Download />
+          Download JSON
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          className="red"
+          onClick={() => open("removeImport", entry.id)}
+        >
+          <Trash2 />
+          {archived ? "Remove version" : "Remove plan"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+export function RemoveImportDialog({ id }: { id: string }) {
+  const { d, close, save, busy } = useApp();
+  const info = importRemoval(d, id);
+  const { entry } = info;
+  return (
+    <Sheet title={info.scope === "plan" ? "Remove weekly plan?" : "Remove previous version?"}>
+      <div className="stack">
+        <div>
+          <strong>{entry.filename}</strong>
+          <small>
+            {entry.content.startDate} – {entry.content.endDate}
+          </small>
+        </div>
+        {info.scope === "revision" ? (
+          <p>Only this saved JSON version will be deleted. Your current plan stays as it is.</p>
+        ) : (
+          <>
+            <p>
+              This permanently removes{" "}
+              {info.versions.length === 1
+                ? "the saved JSON file"
+                : "all " + info.versions.length + " saved JSON versions for this week"}{" "}
+              and clears the following entries.
+            </p>
+            <div>
+              <div className="row line">
+                Unedited meals <b>{info.mealIds.size}</b>
+              </div>
+              <div className="row line">
+                Untouched shopping items <b>{info.itemIds.size}</b>
+              </div>
+            </div>
+            <p>
+              Recipes, products, edited meals, cart changes, purchases, expenses and pantry history
+              stay saved.
+            </p>
+            {info.keepWeek ? (
+              <p>
+                We’ll keep the week and its limits for your existing activity or changes. Use{" "}
+                <strong>weekId {entry.week}</strong> when importing a replacement.
+              </p>
+            ) : (
+              <p>
+                The weekly limits will also be removed. You can reuse these dates for another plan.
+              </p>
+            )}
+          </>
+        )}
+        <div className="pair">
+          <Button disabled={busy} variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            disabled={busy}
+            variant="destructive"
+            onClick={() =>
+              save(
+                { type: "removeImport", id, scope: info.scope },
+                info.scope === "plan"
+                  ? "Plan removed. You can import a new file."
+                  : "Previous version removed",
+              )
+            }
+          >
+            {busy ? "Removing…" : info.scope === "plan" ? "Remove plan" : "Remove version"}
+          </Button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
 export function Exchange() {
   const { d, save, busy, setWeek, notify, go } = useApp(),
     { w } = usePeriod();
@@ -302,18 +414,28 @@ export function Exchange() {
         </Card>
         <Card>
           <Title>Import history</Title>
-          {!d.imports.length && <p>No imports yet.</p>}
-          {[...d.imports]
-            .sort((a, b) => b.at.localeCompare(a.at))
-            .map((i) => (
-              <div key={i.id} className="line">
-                {i.filename}
-                <small>
-                  {i.week} •{" "}
-                  {new Date(i.at).toLocaleString("en-GB", { timeZone: "Africa/Casablanca" })}
-                </small>
-              </div>
-            ))}
+          {!d.imports.length ? (
+            <p>No imports yet.</p>
+          ) : (
+            <p>
+              To make changes, download the JSON, edit it and upload it above with the same weekId.
+              You can update a plan without removing it first.
+            </p>
+          )}
+          {Array.from(importHistory(d), ([week, [current, ...older]]) => (
+            <div key={week} className="line">
+              <small>Week ID · {week}</small>
+              <ImportFile entry={current} />
+              {!!older.length && (
+                <details>
+                  <summary>Previous versions ({older.length})</summary>
+                  {older.map((i) => (
+                    <ImportFile key={i.id} entry={i} archived />
+                  ))}
+                </details>
+              )}
+            </div>
+          ))}
         </Card>
       </div>
       <Card>

@@ -4,7 +4,7 @@ import { cycle, weekStart, shift } from "../lib/dates";
 import { plan, cents, feedback } from "../lib/contract";
 import { normalized, summary, weekly, dueList, empty, defaults } from "../lib/model";
 import { demo, sample } from "../lib/sample";
-import { run } from "../lib/actions";
+import { run, samePlan } from "../lib/actions";
 import { report, csv } from "../lib/export";
 import example from "../schemas/example-import.json";
 import feedbackExample from "../schemas/example-export.json";
@@ -20,6 +20,95 @@ const cart = run(base, {
 });
 const checkout = { type: "checkout", week: day, date: day, store: "Market" } as const;
 const paid = run(cart, checkout);
+const remove = { type: "removeImport", id: base.imports[0].id, scope: "plan" } as const;
+test("removing a fresh import releases the dates and only clears that week's plan", () => {
+  const other = run(base, { type: "import", filename: "other.json", plan: sample(shift(day, 7)) });
+  const cleared = run(other, remove);
+  for (const key of ["weeks", "imports", "meals", "shopping", "estimates"] as const) {
+    assert.deepEqual(
+      cleared[key],
+      other[key].filter((r) => ("week" in r ? r.week : r.id) !== day),
+    );
+  }
+  assert.deepEqual(cleared.recipes, other.recipes);
+  assert.deepEqual(cleared.products, other.products);
+  assert.throws(() => run(cleared, remove));
+  const replaced = run(cleared, {
+    type: "import",
+    filename: "fixed.json",
+    plan: { ...sample(day), weekId: "fixed" },
+  });
+  assert.equal(replaced.weeks.length, 2);
+  assert.equal(replaced.imports.at(-1)?.week, "fixed");
+});
+test("removing an older snapshot never changes the live plan or reactivates an old file", () => {
+  const changed = { ...sample(day), store: "Updated store" };
+  const updated = run(base, { type: "import", filename: "v2.json", plan: changed });
+  assert.throws(() => run(updated, remove), /changed/);
+  const pruned = run(updated, { ...remove, scope: "revision" });
+  assert.deepEqual(pruned, { ...updated, imports: updated.imports.slice(1) });
+  assert.ok(samePlan(pruned, changed));
+  const cleared = run(updated, { ...remove, id: updated.imports[1].id });
+  assert.equal(cleared.imports.length, 0);
+  assert.equal(cleared.weeks.length, 0);
+  assert.equal(
+    run(cleared, { type: "import", filename: "same.json", plan: sample(day) }).imports.length,
+    1,
+  );
+});
+test("removal keeps manually edited limits, checked items and unplanned products", () => {
+  const fixture = run(cart, { type: "add", week: day, product: cart.products[1], packages: 3 });
+  const result = run(fixture, remove);
+  assert.equal(result.shopping.length, 2);
+  assert.equal(result.estimates.length, 1);
+  assert.equal(weekly(result, result.weeks[0]).actual, 5198);
+  const edited = run(base, {
+    type: "week",
+    start: day,
+    end: base.weeks[0].end,
+    personal: 30,
+    groceries: 50,
+    store: "My store",
+  });
+  assert.deepEqual(run(edited, remove).weeks, edited.weeks);
+});
+test("remove and reimport preserves receipts, inventory, deductions and reviews exactly once", () => {
+  const m = paid.meals[0];
+  const cooked = run(paid, {
+    type: "meal",
+    id: m.id,
+    date: day,
+    recipeId: m.recipeId,
+    notes: "Keep",
+    servings: 1,
+    status: "completed",
+    deduct: true,
+  });
+  const rated = run(cooked, {
+    type: "review",
+    recipeId: m.recipeId,
+    rating: 5,
+    notes: "Good",
+    favorite: true,
+  });
+  const result = run(rated, remove);
+  assert.equal(result.imports.length, 0);
+  assert.equal(result.meals.length, 1);
+  assert.equal(result.shopping.length, 1);
+  assert.equal(report(result, day).groceries.actual, 51.98);
+  const reloaded = run(result, { type: "import", filename: "again.json", plan: sample(day) });
+  for (const key of [
+    "expenses",
+    "inventory",
+    "movements",
+    "purchases",
+    "reviews",
+    "trips",
+    "meals",
+    "shopping",
+  ] as const)
+    assert.deepEqual(reloaded[key], rated[key]);
+});
 test("cycle boundaries, leap years, short months and Saturdays", () => {
   assert.deepEqual(cycle("2026-01-24", 25), { start: "2025-12-25", end: "2026-01-24" });
   assert.deepEqual(cycle("2024-02-29", 31), { start: "2024-02-29", end: "2024-03-30" });

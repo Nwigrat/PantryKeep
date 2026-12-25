@@ -52,6 +52,16 @@ Clients cannot select a target account. The database uses [row level security](h
 - Price history comes from confirmed purchase lines. Averages weight each purchase line equally. Normalized prices use kilograms, litres or individual units where possible and round to the nearest centime. Keep the same product ID across weeks and use a different ID for a distinct variant. Imported estimates never become purchase records.
 - The optional recipe image field loads the supplied HTTPS URL in the browser. Use trusted hosts. Review notes, inventory, store names and totals before sharing a feedback file.
 
+## Correct or remove an imported plan
+
+Open **Import & export → Import history**. On a phone, open **More** first.
+
+- **Download JSON** saves the validated input for editing. Upload the corrected file with the same `weekId` and choose **Confirm update**. The app keeps prior versions and recorded activity.
+- **Previous versions → Remove version** deletes only that older file.
+- **Remove plan** shows a preview before permanently removing all saved versions for that week, unedited meals and untouched shopping items with their estimates. Download any files you need first. Recipes, products, reviews, edited meals, cart activity, purchases, expenses and pantry records remain available.
+
+An unused week and its limits are removed so you can reuse the dates. If the week has retained activity or edited settings, it stays in place. Use its original `weekId` when importing a replacement.
+
 ## Contracts and implementation
 
 See the [weekly file guide](schemas/README.md), [sample import](schemas/example-import.json) and [sample feedback](schemas/example-export.json). Both examples contain fictional data.

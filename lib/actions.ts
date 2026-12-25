@@ -49,10 +49,17 @@ function saveWeek(d: DB, w: Entity<"weeks">) {
   );
   replace(d.weeks, w);
 }
+export function importHistory(d: DB) {
+  const groups = new Map<string, Entity<"imports">[]>();
+  for (const entry of [...d.imports].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
+    const group = groups.get(entry.week);
+    if (group) group.push(entry);
+    else groups.set(entry.week, [entry]);
+  }
+  return groups;
+}
 export function samePlan(d: DB, p: Plan) {
-  const last = d.imports
-    .filter((i) => i.week === p.weekId)
-    .sort((a, b) => b.at.localeCompare(a.at))[0];
+  const last = importHistory(d).get(p.weekId)?.[0];
   const canonical = (value: unknown) =>
     JSON.stringify(value, (_, v) =>
       v && typeof v === "object" && !Array.isArray(v)
@@ -60,6 +67,48 @@ export function samePlan(d: DB, p: Plan) {
         : v,
     );
   return !!last && canonical(last.content) === canonical(p);
+}
+// The confirmation dialog and the server use the same removal rules.
+export function importRemoval(d: DB, id: string) {
+  const entry = find(d.imports, id);
+  const versions = importHistory(d).get(entry.week)!;
+  if (versions[0].id !== id) return { scope: "revision" as const, entry };
+  const week = find(d.weeks, entry.week);
+  const meals = d.meals.filter((m) => m.week === week.id);
+  const items = d.shopping.filter((i) => i.week === week.id);
+  const mealIds = new Set(
+    meals
+      .filter((m) => !m.modified && m.status === "planned" && !m.consumed && !m.notes)
+      .map((m) => m.id),
+  );
+  const itemIds = new Set(
+    items
+      .filter((i) => !i.unplanned && i.state === "open" && i.price === null && !i.substitute)
+      .map((i) => i.id),
+  );
+  const p = entry.content;
+  const keepWeek =
+    meals.length !== mealIds.size ||
+    items.length !== itemIds.size ||
+    d.trips.some((t) => t.week === week.id) ||
+    week.groceries !== cents(p.budget.groceries) ||
+    week.personal !== cents(p.budget.personalSpending) ||
+    week.store !== p.store;
+  return { scope: "plan" as const, entry, versions, mealIds, itemIds, keepWeek };
+}
+function removeImport(d: DB, action: Extract<Command, { type: "removeImport" }>) {
+  const info = importRemoval(d, action.id);
+  check(info.scope === action.scope, "The plan has changed. Review import history again.");
+  if (info.scope === "revision") {
+    d.imports = d.imports.filter((i) => i.id !== action.id);
+    return;
+  }
+  const week = info.entry.week;
+  d.imports = d.imports.filter((i) => i.week !== week);
+  d.meals = d.meals.filter((m) => !info.mealIds.has(m.id));
+  d.shopping = d.shopping.filter((i) => !info.itemIds.has(i.id));
+  d.estimates = d.estimates.filter((e) => e.week !== week || !info.itemIds.has(e.id));
+  if (!info.keepWeek) d.weeks = d.weeks.filter((w) => w.id !== week);
 }
 function loadPlan(d: DB, p: Plan, filename: string) {
   const week = p.weekId;
@@ -152,7 +201,12 @@ function loadPlan(d: DB, p: Plan, filename: string) {
       });
     replace(d.estimates, { id, week, productId: s.productId, checked, estimate: s });
   }
-  d.imports.push({ id: uid(), at: new Date().toISOString(), filename, week, content: p });
+  // Keep revision order stable even for two writes in the same millisecond.
+  const previous = importHistory(d).get(week)?.[0];
+  const at = new Date(
+    Math.max(Date.now(), previous ? Date.parse(previous.at) + 1 : 0),
+  ).toISOString();
+  d.imports.push({ id: uid(), at, filename, week, content: p });
 }
 export function deductions(d: DB, recipeId: string, servings: number) {
   const r = find(d.recipes, recipeId);
@@ -382,6 +436,9 @@ export function run(current: DB, input: Command): DB {
     }
     case "import":
       loadPlan(d, a.plan, a.filename);
+      break;
+    case "removeImport":
+      removeImport(d, a);
       break;
     case "meal": {
       const m = find(d.meals, a.id),

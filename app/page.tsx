@@ -26,7 +26,7 @@ import { Home } from "@/components/home";
 import { Budget, FinanceDialog, Savings } from "@/components/finance";
 import { Meals, Recipes, FoodDialog } from "@/components/food";
 import { Shopping, Pantry, Prices, ShopDialog } from "@/components/shop";
-import { Exchange, Settings, WeekDialog } from "@/components/settings";
+import { Exchange, Settings, WeekDialog, RemoveImportDialog } from "@/components/settings";
 import { type DB, type Command, empty } from "@/lib/model";
 import { projectUrl, publicKey } from "@/lib/project";
 import { today } from "@/lib/dates";
@@ -377,7 +377,9 @@ export default function PageRoot() {
       </main>
       <nav className="bottom">{pages.slice(0, 5).map(nav)}</nav>
       {modal &&
-        (modal.kind === "week" ? (
+        (modal.kind === "removeImport" ? (
+          <RemoveImportDialog id={modal.id!} />
+        ) : modal.kind === "week" ? (
           <WeekDialog key={modal.id} modal={modal} />
         ) : ["meal", "recipe"].includes(modal.kind) ? (
           <FoodDialog key={modal.kind + modal.id} modal={modal} />

@@ -91,6 +91,7 @@ export const command = z.discriminatedUnion("type", [
     date,
   }),
   z.object({ type: z.literal("import"), plan, filename: label }),
+  z.object({ type: z.literal("removeImport"), id, scope: z.enum(["plan", "revision"]) }),
   z.object({
     type: z.literal("week"),
     start: date,
