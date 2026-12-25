@@ -1,0 +1,53 @@
+{
+  "name": "pantrykeep",
+  "version": "1.0.0",
+  "description": "Household finances, meals, grocery trips and pantry tracking with versioned weekly plans.",
+  "scripts": {
+    "dev": "next dev",
+    "test": "tsx --test tests/*.test.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "build": "next build",
+    "start": "next start",
+    "contracts": "tsx scripts/contracts.ts",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nwigrat/PantryKeep.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Nwigrat/PantryKeep/issues"
+  },
+  "homepage": "https://github.com/Nwigrat/PantryKeep#readme",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,366 @@
+import { useState } from "react";
+import { Download, Upload, FileJson } from "lucide-react";
+import {
+  Amount,
+  Button,
+  Card,
+  Check,
+  Field,
+  Form,
+  Select,
+  Sheet,
+  Title,
+  WeekNav,
+  useApp,
+  usePeriod,
+  money,
+  cash,
+  val,
+  type Modal,
+} from "./shared";
+import { categories, defaults, find, summary, weekly } from "@/lib/model";
+import { cycle, shift, fmt } from "@/lib/dates";
+import { plan, cents, sum, type Plan } from "@/lib/contract";
+import { samePlan } from "@/lib/actions";
+import { expenseCSV, purchaseCSV, report } from "@/lib/export";
+import { sample } from "@/lib/sample";
+export function Allocations({ date }: { date: string }) {
+  const { d } = useApp(),
+    s = summary(d, date);
+  return (
+    <>
+      <Amount title="Opening spending balance (MAD)" name="opening" n={s.opening || undefined} />
+      <h3>Category budgets · MAD</h3>
+      <div className="pair">
+        {(d.categories.length ? d.categories : categories)
+          .filter((c) => !c.archived)
+          .map((c) => (
+            <Amount
+              key={c.id}
+              name={"cat-" + c.id}
+              title={c.name}
+              n={s.breakdown.find((x) => x.id === c.id)?.budget || undefined}
+              optional
+            />
+          ))}
+      </div>
+    </>
+  );
+}
+export function readBudget(f: FormData, start: string) {
+  return {
+    start,
+    opening: cash(f, "opening"),
+    allocations: Array.from(f.keys())
+      .filter((k) => k.startsWith("cat-"))
+      .map((k) => ({ category: k.slice(4), amount: cash(f, k) })),
+  };
+}
+export function Settings() {
+  const { d, day, save, preview } = useApp(),
+    first = !d.profiles.length,
+    p = d.profiles[0] ?? defaults;
+  const [start, set] = useState(p.day),
+    [date, setDate] = useState(day),
+    period = cycle(date, start);
+  return (
+    <Card cls="narrow">
+      <Title>{first ? "Set up your household" : "Household preferences"}</Title>
+      <Form
+        submit={first ? "Start planning" : "Save settings"}
+        send={(f) =>
+          save({
+            type: "settings",
+            profile: {
+              name: val(f, "name"),
+              day: start,
+              store: val(f, "store"),
+              shoppingDay: +val(f, "shoppingDay"),
+              servings: +val(f, "servings"),
+              diet: val(f, "diet"),
+              rollover: f.has("rollover"),
+              theme: val(f, "theme") as typeof p.theme,
+            },
+            ...(first
+              ? { budget: readBudget(f, period.start), reserved: cash(f, "reserved") }
+              : {}),
+          })
+        }
+      >
+        {preview && <p>Demo only. Changes reset on reload.</p>}
+        <Field title="First name" name="name" defaultValue={p.name} />
+        <Field title="Default supermarket" name="store" defaultValue={p.store} />
+        <div className="pair">
+          <Select title="Shopping day" name="shoppingDay" defaultValue={p.shoppingDay}>
+            {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(
+              (v, i) => (
+                <option key={v} value={i}>
+                  {v}
+                </option>
+              ),
+            )}
+          </Select>
+          <Field
+            title="Default servings"
+            name="servings"
+            type="number"
+            defaultValue={p.servings}
+            min="1"
+          />
+        </div>
+        <Field title="Dietary preferences" name="diet" defaultValue={p.diet} required={false} />
+        <div className="pair">
+          <Select title="Cycle start day" value={start} onChange={(e) => set(+e.target.value)}>
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i}>{i + 1}</option>
+            ))}
+          </Select>
+          <Select title="Appearance" name="theme" defaultValue={p.theme}>
+            {["system", "light", "dark"].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </Select>
+        </div>
+        <p>MAD • Africa/Casablanca • English</p>
+        <Check
+          title="Carry unused personal allowance into the next week"
+          name="rollover"
+          defaultChecked={p.rollover}
+        />
+        {first ? (
+          <>
+            <Field
+              title="Date in your first financial cycle"
+              type="date"
+              value={date}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+            />
+            <h3>
+              {period.start} – {period.end}
+            </h3>
+            <p>
+              Enter spendable funds after any bills and savings already paid. Leave those bills out
+              of expenses.
+            </p>
+            <Allocations date={date} />
+            <Amount title="Savings already set aside (MAD)" name="reserved" optional />
+          </>
+        ) : (
+          <p>
+            Changes to cycle dates apply to new cycles. Existing budgets and payments stay in their
+            original periods.
+          </p>
+        )}
+      </Form>
+    </Card>
+  );
+}
+export function WeekDialog({ modal }: { modal: Modal }) {
+  const { d, save, setWeek } = useApp(),
+    { start, end } = usePeriod(),
+    w = modal.id ? find(d.weeks, modal.id) : null;
+  return (
+    <Sheet title="Weekly allowances">
+      <Form
+        send={async (f) => {
+          if (
+            await save({
+              type: "week",
+              start: val(f, "start"),
+              end: val(f, "end"),
+              groceries: cash(f, "groceries"),
+              personal: cash(f, "personal"),
+              store: val(f, "store"),
+            })
+          )
+            setWeek(val(f, "start"));
+        }}
+      >
+        <div className="pair">
+          <Field title="Start" type="date" name="start" defaultValue={start} readOnly={!!w} />
+          <Field title="End" type="date" name="end" defaultValue={end} readOnly={!!w} />
+        </div>
+        <Field title="Supermarket" name="store" defaultValue={w?.store ?? d.profiles[0].store} />
+        <Amount title="Groceries (MAD)" name="groceries" n={w?.groceries} />
+        <Amount title="Personal spending (MAD)" name="personal" n={w?.personal} />
+      </Form>
+    </Sheet>
+  );
+}
+function download(filename: string, data: unknown) {
+  const csv = filename.endsWith(".csv");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([csv ? String(data) : JSON.stringify(data, null, 2)], {
+      type: csv ? "text/csv" : "application/json",
+    }),
+  );
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+export function Exchange() {
+  const { d, day, save, busy, setWeek, notify, go } = useApp(),
+    { w } = usePeriod();
+  const [file, choose] = useState<{ plan: Plan; name: string }>(),
+    [errors, show] = useState<string[]>([]);
+  const p = file?.plan,
+    existing = p && d.weeks.some((w) => w.id === p.weekId),
+    duplicate = p && samePlan(d, p),
+    total = p ? sum(p.shoppingList.map((s) => cents(s.estimatedTotal))) : 0;
+  return (
+    <div className="split align-start">
+      <div className="stack">
+        <Card>
+          <Title>
+            <Upload />
+            Import weekly plan
+          </Title>
+          <div className="stack">
+            <p>Choose a version 1.0 JSON file up to 1 MB. Review the plan before saving.</p>
+            <input
+              aria-label="Weekly plan JSON"
+              type="file"
+              accept=".json,application/json"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                choose(undefined);
+                show([]);
+                if (!f) return;
+                try {
+                  if (f.size > 1000000) throw Error("File exceeds 1 MB");
+                  const v = plan.safeParse(JSON.parse(await f.text()));
+                  if (!v.success)
+                    show(
+                      v.error.issues.slice(0, 10).map((i) => i.path.join(".") + " • " + i.message),
+                    );
+                  else choose({ plan: v.data, name: f.name });
+                } catch (e) {
+                  show([(e as Error).message]);
+                }
+              }}
+            />
+            {errors.map((s, i) => (
+              <p className="red" key={i}>
+                {s}
+              </p>
+            ))}
+            <Button
+              variant="outline"
+              onClick={() => download("sample-week.json", sample(shift(day, 7)))}
+            >
+              <FileJson />
+              Download example plan
+            </Button>
+            {file && p && (
+              <>
+                <h3>
+                  {p.startDate} – {p.endDate}
+                </h3>
+                <p>
+                  {p.store} • {p.meals.length} meals • {p.recipes.length} recipes
+                </p>
+                <div>
+                  {p.shoppingList.map((s) => (
+                    <div className="row line" key={s.productId}>
+                      <span>
+                        {s.packagesRequired} × {s.name}
+                      </span>
+                      {money(cents(s.estimatedTotal))}
+                    </div>
+                  ))}
+                </div>
+                <strong>Estimated groceries · {money(total)}</strong>
+                <p>
+                  Weekly grocery budget {money(cents(p.budget.groceries))} • Personal{" "}
+                  {money(cents(p.budget.personalSpending))}
+                </p>
+                {total > cents(p.budget.groceries) && (
+                  <p className="red">Estimate exceeds the grocery budget.</p>
+                )}
+                {!p.priceCheckedDate && <p>No price check date supplied.</p>}
+                {existing && (
+                  <p>
+                    {duplicate
+                      ? "Already imported."
+                      : "This update replaces unedited meals and open items, updates shared recipes and weekly limits, and preserves purchases, edited meals and reviews."}
+                  </p>
+                )}
+                <Button
+                  disabled={busy || duplicate}
+                  onClick={async () => {
+                    if (
+                      await save(
+                        { type: "import", plan: p, filename: file.name },
+                        "Weekly plan imported",
+                      )
+                    ) {
+                      setWeek(p.startDate);
+                      go("Meals");
+                    }
+                  }}
+                >
+                  {existing ? "Confirm update" : "Confirm import"}
+                </Button>
+              </>
+            )}
+          </div>
+        </Card>
+        <Card>
+          <Title>Import history</Title>
+          {!d.imports.length && <p>No imports yet.</p>}
+          {[...d.imports]
+            .sort((a, b) => b.at.localeCompare(a.at))
+            .map((i) => (
+              <div key={i.id} className="line">
+                {i.filename}
+                <small>
+                  {i.week} •{" "}
+                  {new Date(i.at).toLocaleString("en-GB", { timeZone: "Africa/Casablanca" })}
+                </small>
+              </div>
+            ))}
+        </Card>
+      </div>
+      <Card>
+        <Title>
+          <Download />
+          Export results
+        </Title>
+        <div className="stack">
+          <WeekNav />
+          {w ? (
+            <p>
+              {fmt(w.start)} • {money(weekly(d, w).paid)} in confirmed purchases
+            </p>
+          ) : (
+            <p>Select an imported or configured week.</p>
+          )}
+          <Button
+            disabled={!w}
+            onClick={() => {
+              try {
+                download("feedback-" + w!.id + ".json", report(d, w!.id));
+              } catch {
+                notify("Unable to export. Check plan quantities and amounts.");
+              }
+            }}
+          >
+            Weekly feedback JSON
+          </Button>
+          <p>
+            Includes current inventory, financial totals and personal recipe notes. Review before
+            sharing.
+          </p>
+          <Button variant="outline" onClick={() => download("expenses.csv", expenseCSV(d))}>
+            All expenses CSV
+          </Button>
+          <Button variant="outline" onClick={() => download("purchases.csv", purchaseCSV(d))}>
+            All purchases CSV
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}

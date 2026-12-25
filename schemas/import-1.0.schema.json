@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "weekId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180,
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "startDate": {
+      "type": "string",
+      "minLength": 10,
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "endDate": {
+      "type": "string",
+      "minLength": 10,
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "currency": {
+      "type": "string",
+      "const": "MAD"
+    },
+    "store": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "priceCheckedDate": {
+      "type": "string",
+      "minLength": 10,
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "groceries": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999.99,
+          "multipleOf": 0.01
+        },
+        "personalSpending": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999.99,
+          "multipleOf": 0.01
+        }
+      },
+      "required": [
+        "groceries",
+        "personalSpending"
+      ],
+      "additionalProperties": false
+    },
+    "meals": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "minLength": 10,
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "mealType": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "recipeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "servings": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "entryId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "date",
+          "mealType",
+          "recipeId",
+          "servings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recipes": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 3000
+          },
+          "cuisine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "prepMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "cookMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "servings": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "ingredients": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "quantity": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 1000000
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "g",
+                    "kg",
+                    "ml",
+                    "l",
+                    "L",
+                    "cl",
+                    "piece",
+                    "pieces",
+                    "unit",
+                    "pcs",
+                    "each",
+                    "pack",
+                    "can",
+                    "bunch",
+                    "tbsp",
+                    "tsp",
+                    "cup",
+                    "slice",
+                    "bottle",
+                    "box",
+                    "jar",
+                    "dozen"
+                  ]
+                },
+                "preparationNotes": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                }
+              },
+              "required": [
+                "productId",
+                "name",
+                "quantity",
+                "unit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "instructions": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3000
+            }
+          },
+          "dietaryTags": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          "nutrition": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "imageUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "preparationNotes": {
+            "type": "string",
+            "maxLength": 3000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prepMinutes",
+          "cookMinutes",
+          "servings",
+          "ingredients",
+          "instructions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "shoppingList": {
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "barcode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "requiredQuantity": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1000000
+          },
+          "packageQuantity": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1000000
+          },
+          "packageUnit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "kg",
+              "ml",
+              "l",
+              "L",
+              "cl",
+              "piece",
+              "pieces",
+              "unit",
+              "pcs",
+              "each",
+              "pack",
+              "can",
+              "bunch",
+              "tbsp",
+              "tsp",
+              "cup",
+              "slice",
+              "bottle",
+              "box",
+              "jar",
+              "dozen"
+            ]
+          },
+          "packagesRequired": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "estimatedPricePerPackage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "estimatedTotal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.99,
+            "multipleOf": 0.01
+          },
+          "priceSourceUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "packageQuantity",
+          "packageUnit",
+          "packagesRequired",
+          "estimatedPricePerPackage",
+          "estimatedTotal"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "weekId",
+    "startDate",
+    "endDate",
+    "currency",
+    "store",
+    "budget",
+    "meals",
+    "recipes",
+    "shoppingList"
+  ],
+  "additionalProperties": false
+}

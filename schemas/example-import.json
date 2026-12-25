@@ -1,0 +1,289 @@
+{
+  "schemaVersion": "1.0",
+  "weekId": "2027-03-06",
+  "startDate": "2027-03-06",
+  "endDate": "2027-03-12",
+  "currency": "MAD",
+  "store": "Marjane Mohammedia",
+  "priceCheckedDate": "2027-03-06",
+  "budget": {
+    "groceries": 480,
+    "personalSpending": 320
+  },
+  "meals": [
+    {
+      "date": "2027-03-06",
+      "mealType": "breakfast",
+      "recipeId": "oat-bowl",
+      "servings": 1
+    },
+    {
+      "date": "2027-03-06",
+      "mealType": "lunch",
+      "recipeId": "rice-bowl",
+      "servings": 1
+    },
+    {
+      "date": "2027-03-06",
+      "mealType": "dinner",
+      "recipeId": "salad",
+      "servings": 1
+    }
+  ],
+  "recipes": [
+    {
+      "id": "oat-bowl",
+      "name": "Banana honey oats",
+      "description": "Warm oats with sliced banana and a drizzle of honey.",
+      "prepMinutes": 5,
+      "cookMinutes": 5,
+      "servings": 1,
+      "ingredients": [
+        {
+          "productId": "oats",
+          "name": "Rolled oats",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "productId": "banana",
+          "name": "Bananas",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "productId": "honey",
+          "name": "Honey",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Simmer the oats in 200 ml water until soft.",
+        "Slice the banana over the oats and finish with honey."
+      ],
+      "dietaryTags": [
+        "Dairy-free"
+      ]
+    },
+    {
+      "id": "rice-bowl",
+      "name": "Grilled chicken bowl",
+      "description": "Lemon chicken with rice, avocado and tomato.",
+      "prepMinutes": 10,
+      "cookMinutes": 20,
+      "servings": 1,
+      "ingredients": [
+        {
+          "productId": "rice",
+          "name": "Basmati rice",
+          "quantity": 75,
+          "unit": "g"
+        },
+        {
+          "productId": "chicken",
+          "name": "Chicken breast",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "productId": "avocado",
+          "name": "Avocado",
+          "quantity": 0.5,
+          "unit": "piece"
+        },
+        {
+          "productId": "tomato",
+          "name": "Tomatoes",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "productId": "lemon",
+          "name": "Lemons",
+          "quantity": 30,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Cook the rice following the pack instructions.",
+        "Season chicken with lemon and grill until fully cooked.",
+        "Slice the chicken and serve with rice, diced tomato and avocado."
+      ],
+      "dietaryTags": [
+        "Dairy-free"
+      ]
+    },
+    {
+      "id": "salad",
+      "name": "Mediterranean salad",
+      "description": "A crisp salad with feta and lemon dressing.",
+      "cuisine": "Mediterranean",
+      "prepMinutes": 15,
+      "cookMinutes": 0,
+      "servings": 1,
+      "ingredients": [
+        {
+          "productId": "tomato",
+          "name": "Tomatoes",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "productId": "cucumber",
+          "name": "Cucumber",
+          "quantity": 1,
+          "unit": "piece"
+        },
+        {
+          "productId": "feta",
+          "name": "Feta cheese",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "productId": "oil",
+          "name": "Olive oil",
+          "quantity": 15,
+          "unit": "ml"
+        },
+        {
+          "productId": "lemon",
+          "name": "Lemons",
+          "quantity": 30,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Dice the tomato and cucumber.",
+        "Whisk lemon juice with olive oil.",
+        "Toss the vegetables in dressing and crumble feta on top."
+      ],
+      "dietaryTags": [
+        "Vegetarian"
+      ]
+    }
+  ],
+  "shoppingList": [
+    {
+      "productId": "oats",
+      "name": "Rolled oats",
+      "category": "Pantry",
+      "packageQuantity": 500,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 26,
+      "estimatedTotal": 26
+    },
+    {
+      "productId": "banana",
+      "name": "Bananas",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 15.5,
+      "estimatedTotal": 15.5
+    },
+    {
+      "productId": "chicken",
+      "name": "Chicken breast",
+      "category": "Meat and poultry",
+      "packageQuantity": 250,
+      "packageUnit": "g",
+      "packagesRequired": 3,
+      "estimatedPricePerPackage": 24.5,
+      "estimatedTotal": 73.5
+    },
+    {
+      "productId": "rice",
+      "name": "Basmati rice",
+      "category": "Pantry",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 32,
+      "estimatedTotal": 32
+    },
+    {
+      "productId": "avocado",
+      "name": "Avocado",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 2,
+      "estimatedPricePerPackage": 9,
+      "estimatedTotal": 18
+    },
+    {
+      "productId": "tomato",
+      "name": "Tomatoes",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "kg",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 12,
+      "estimatedTotal": 12
+    },
+    {
+      "productId": "cucumber",
+      "name": "Cucumber",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 2,
+      "estimatedPricePerPackage": 4,
+      "estimatedTotal": 8
+    },
+    {
+      "productId": "feta",
+      "name": "Feta cheese",
+      "category": "Dairy and alternatives",
+      "packageQuantity": 200,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 38.5,
+      "estimatedTotal": 38.5
+    },
+    {
+      "productId": "honey",
+      "name": "Honey",
+      "category": "Pantry",
+      "packageQuantity": 250,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 49,
+      "estimatedTotal": 49
+    },
+    {
+      "productId": "lemon",
+      "name": "Lemons",
+      "category": "Fruit and vegetables",
+      "packageQuantity": 500,
+      "packageUnit": "g",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 9,
+      "estimatedTotal": 9
+    },
+    {
+      "productId": "oil",
+      "name": "Olive oil",
+      "category": "Pantry",
+      "packageQuantity": 500,
+      "packageUnit": "ml",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 68,
+      "estimatedTotal": 68
+    },
+    {
+      "productId": "bread",
+      "name": "Wholegrain bread",
+      "category": "Bakery",
+      "packageQuantity": 1,
+      "packageUnit": "piece",
+      "packagesRequired": 1,
+      "estimatedPricePerPackage": 14,
+      "estimatedTotal": 14
+    }
+  ]
+}
